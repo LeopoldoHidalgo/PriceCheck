@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Martinez Hidalgo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col pb-24 font-sans transition-colors duration-200">
+
+  <!-- ENCABEZADO Y CONFIGURACIÓN -->
+  <header class="bg-gray-900 dark:bg-gray-900 text-white p-4 shadow-lg sticky top-0 z-30">
+    <div class="max-w-2xl mx-auto flex flex-col gap-2">
+      <div class="flex justify-between items-center">
+        <h1 class="text-lg font-bold tracking-wide text-emerald-400">Martinez Hidalgo</h1>
+        
+        <div class="flex items-center gap-2">
+          <button onclick="openPriceCheckerModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-3 py-1.5 rounded-xl text-xs shadow-md border border-emerald-500 transition-all flex items-center gap-1 active:scale-95">
+            🔍 Verificador / Venta
+          </button>
+
+          <div class="relative">
+            <button id="settings-btn" onclick="toggleSettingsMenu(event)" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold p-2 rounded-xl text-xs border border-gray-700">
+              ⚙️
+            </button>
+
+            <!-- MENÚ DE LISTA OCULTO -->
+            <div id="settings-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-gray-800 border border-gray-700 rounded-xl shadow-2xl z-40 overflow-hidden text-xs py-1">
+              
+              <button onclick="toggleDarkMode(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 hover:bg-gray-700 text-emerald-400 font-bold flex items-center gap-2">
+                <span id="dark-mode-icon">🌙</span> <span id="dark-mode-text">Modo Oscuro</span>
+              </button>
+
+              <label for="json-file-input" class="w-full text-left px-4 py-2.5 hover:bg-gray-700 text-emerald-400 font-bold cursor-pointer flex items-center gap-2 border-t border-gray-700/50">
+                📥 Cargar JSON
+              </label>
+              <input type="file" id="json-file-input" accept=".json" class="hidden" onchange="importJSON(event)">
+              
+              <button onclick="exportJSON(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 hover:bg-gray-700 text-emerald-400 font-bold flex items-center gap-2 border-t border-gray-700/50">
+                💾 Exportar JSON
+              </button>
+
+              <button onclick="resetCatalogToDefault(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 hover:bg-red-900/30 hover:text-red-300 text-red-400 font-bold flex items-center gap-2 border-t border-gray-700/50">
+                🔄 Restablecer Base
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector de Proveedor Principal -->
+      <div class="space-y-1">
+        <label for="supplier-select" class="text-xs text-gray-400 block mb-1">Comprando / Surtiendo en:</label>
+        <select id="supplier-select" onchange="changeSupplier()" class="w-full bg-gray-800 text-white font-bold p-2.5 rounded-xl border border-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="zorro">El Zorro Abarrotero</option>
+          <option value="dimo">Dimo</option>
+          <option value="vargas">Casa Vargas</option>
+          <option value="sabritas">Sabritas</option>
+          <option value="bimbo">Bimbo</option>
+          <option value="jarritos">Jarritos</option>
+          <option value="coca">Coca Cola</option>
+          <option value="pepsi">Pepsi</option>
+          <option value="frijolero">Frijolero</option>
+          <option value="pila">La Pila</option>
+          <option value="huevo">Huevo</option>
+        </select>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-2xl mx-auto w-full p-4 space-y-3 flex-grow" onclick="closeSettingsMenuOnOutsideClick(event)">
+    
+    <!-- Buscador Principal -->
+    <div class="mb-4 relative">
+      <input type="text" id="search-input" oninput="filterProducts()" placeholder="🔍 Buscar por nombre o código..." 
+        class="w-full p-3.5 pl-10 pr-10 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded-xl shadow-sm border border-gray-300 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium placeholder-gray-400 dark:placeholder-gray-500">
+      <span class="absolute left-3 top-3.5 text-gray-400">📷</span>
+      <button onclick="clearSearchInput()" class="absolute right-3 top-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 font-bold text-sm bg-gray-100 dark:bg-gray-800 rounded-full w-6 h-6 flex items-center justify-center">×</button>
+    </div>
+
+    <!-- CONTADOR DE PRODUCTOS -->
+    <div class="flex justify-between items-center mb-2 px-1">
+      <span id="catalog-count" class="text-xs font-semibold text-gray-500 dark:text-gray-400">Base actual: 0 productos</span>
+    </div>
+
+   <!-- TARJETAS DE PRODUCTO -->
+    <div id="product-card-container" class="space-y-4">
+      <!-- Carga dinámica -->
+    </div>
+
+  </main>
+
+  <!-- PIE FLOTANTE CARRITO PRINCIPAL -->
+  <footer class="fixed bottom-0 left-0 right-0 bg-gray-900/95 backdrop-blur-md border-t border-gray-800 p-3 z-30">
+    <div class="max-w-md mx-auto flex items-center justify-between">
+      <div>
+        <span class="text-[10px] uppercase font-bold text-gray-400 block">Total Estimado</span>
+        <span id="footer-total" class="text-2xl font-black text-emerald-400">$0.00</span>
+      </div>
+      
+      <div class="flex items-center gap-3">
+        <span id="cart-count-badge" class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs font-bold px-3.5 py-3 rounded-full">0 prod.</span>
+        <button onclick="openSummaryModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs shadow-lg active:scale-95 transition-all">
+          Ver Lista / Ticket 📄
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- BOTÓN FLOTANTE: OFERTA / NUEVO -->
+  <button onclick="openOfferModal()" class="fixed bottom-20 right-4 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-5 py-3 rounded-full shadow-2xl z-40 flex items-center gap-2 border-2 border-emerald-400 active:scale-95 transition-all text-sm">
+    <span>⚡ Oferta / Nuevo</span>
+  </button>
+
+  <!-- MODAL: OFERTA / PRODUCTO IMPREVISTO -->
+  <div id="modal-offer" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-3xl p-6 w-full max-w-md shadow-2xl border border-gray-200 dark:border-gray-800 space-y-4 h-[88vh] max-h-[90vh] overflow-y-auto">
+  
+      <div class="flex items-center gap-2 border-b dark:border-gray-800 pb-3">
+        <span class="text-xl">⚡</span>
+        <h3 class="text-lg font-black tracking-tight">Oferta / Producto Imprevisto</h3>
+      </div>
+
+      <!-- Proveedor -->
+      <div>
+        <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Proveedor</label>
+        <input type="text" id="offer-supplier-input" oninput="onOfferSupplierInput()" placeholder="Nombre del proveedor..." 
+          class="w-full p-3 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-bold border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-emerald-500 outline-none">
+        <span id="offer-supplier-hint" class="text-[10px] text-emerald-500 font-semibold mt-1 block"></span>
+      </div>
+
+      <!-- Código de Barras -->
+      <div>
+        <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Código de Barras (Opcional)</label>
+        <input type="text" id="offer-code-input" oninput="searchOfferProduct()" placeholder="Ej. 7501020561906" 
+          class="w-full p-3 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-bold border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-emerald-500 outline-none font-mono">
+      </div>
+
+      <!-- Nombre del Producto con Búsqueda y Desplegable -->
+      <div class="relative">
+        <label class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Nombre del Producto</label>
+        <input type="text" id="offer-name-input" oninput="searchOfferProduct()" placeholder="Ej. Crema Lala 417g" 
+          class="w-full p-3 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-bold border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-emerald-500 outline-none">
+        
+        <!-- Menú Desplegable de Coincidencias -->
+        <div id="offer-match-card" class="hidden absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-emerald-500/50 rounded-2xl shadow-xl max-h-80 overflow-y-auto space-y-2">
+          <!-- Aquí se inyectarán las filas dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Precios y Cantidad -->
+      <div class="grid grid-cols-3 gap-2 items-end">
+        <div class="flex flex-col justify-between h-full">
+          <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1 leading-tight">Precio Encontrado</label>
+          <input type="number" step="0.01" id="offer-cost-input" placeholder="0.00" 
+            class="w-full p-3 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-black border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-emerald-500 outline-none text-center">
+        </div>
+        <div class="flex flex-col justify-between h-full">
+          <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1 leading-tight">Precio Público</label>
+          <input type="number" step="0.01" id="offer-sale-input" placeholder="0.00" 
+            class="w-full p-3 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-black border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-emerald-500 outline-none text-center text-emerald-600 dark:text-emerald-400">
+        </div>
+        <div class="flex flex-col justify-between h-full">
+          <label class="block text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase mb-1 leading-tight">Cantidad</label>
+          <input type="number" id="offer-qty-input" value="1" min="1" 
+            class="w-full p-3 bg-gray-100 dark:bg-gray-800 rounded-xl text-sm font-black border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-emerald-500 outline-none text-center">
+        </div>
+      </div>
+
+      <!-- Checkbox de Guardado -->
+      <div class="flex items-center gap-2 pt-1">
+        <input type="checkbox" id="offer-save-catalog" checked class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 border-gray-300">
+        <label for="offer-save-catalog" class="text-xs font-bold text-gray-700 dark:text-gray-300">Guardar precio en mi catálogo</label>
+      </div>
+
+      <!-- Botones de Acción -->
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t dark:border-gray-800">
+        <button onclick="closeOfferModal()" class="bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold py-3 rounded-2xl text-xs active:scale-95 transition-all">
+          Cancelar
+        </button>
+        <button onclick="saveOfferProduct()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 rounded-2xl text-xs shadow-lg active:scale-95 transition-all">
+          Agregar
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL: VERIFICADOR DE PRECIOS Y VENTA RÁPIDA -->
+  <div id="modal-price-checker" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-2 z-50">
+    <div class="bg-gray-900 text-gray-100 rounded-3xl p-4 w-full max-w-md shadow-2xl border border-gray-800 flex flex-col h-[96vh]">
+      
+      <div class="flex justify-between items-center border-b border-gray-800 pb-3 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🔎</span>
+          <h3 class="text-base font-black">Verificador</h3>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="toggle-quick-sale-btn" onclick="toggleQuickSaleMode()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-3 py-1.5 rounded-xl text-xs border border-gray-700 transition-all flex items-center gap-1">
+            ⚡ Venta Rápida
+          </button>
+          
+          <button onclick="closePriceCheckerModal()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-3 py-1.5 rounded-xl text-sm border border-gray-700">
+            Cerrar ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="relative mb-3">
+        <input type="text" id="checker-search-input" oninput="filterCheckerProducts()" placeholder="🔍 Consulta por nombre o código..." 
+          class="w-full p-4 pl-12 bg-gray-800 text-white rounded-2xl shadow-inner border border-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-base font-bold placeholder-gray-500">
+        <span class="absolute left-4 top-4 text-gray-400 text-lg">🏷️</span>
+      </div>
+
+      <div id="checker-results-container" class="flex-1 flex flex-col overflow-y-auto space-y-2.5 pr-1">
+        <div class="text-center text-gray-500 py-12">
+          <p class="text-sm font-semibold">Escribe el producto para verificar su precio al público.</p>
+        </div>
+      </div>
+
+      <!-- Pie flotante Venta Rápida -->
+      <div id="checker-sale-footer" class="hidden border-t border-gray-800 pt-3 mt-3 space-y-2 bg-gray-900/90 p-3 rounded-2xl">
+        <div class="flex justify-between items-center text-sm">
+          <span class="text-gray-300 font-bold">Total Venta Rápida:</span>
+          <span id="checker-sale-total" class="text-xl text-emerald-400 font-black">$0.00</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="clearCheckerSaleCart()" class="bg-gray-800 hover:bg-gray-700 text-red-400 font-bold py-2.5 rounded-xl text-xs">
+            🗑️ Limpiar Venta
+          </button>
+          <button onclick="printCheckerSalePDF()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-lg flex items-center justify-center gap-1">
+            📱 WhatsApp PDF
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL: RESUMEN DEL PEDIDO PRINCIPAL -->
+  <div id="modal-summary" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col max-h-[85vh]">
+      <div class="flex justify-between items-center border-b dark:border-gray-800 pb-3 mb-3">
+        <h3 class="text-lg font-black">Resumen de Compra</h3>
+        <button onclick="closeSummaryModal()" class="text-gray-400 text-xl font-bold">&times;</button>
+      </div>
+      
+      <div class="overflow-y-auto flex-grow space-y-2 pr-1" id="summary-list"></div>
+
+      <div class="border-t dark:border-gray-800 pt-3 mt-3 space-y-3">
+        <div class="flex justify-between items-center text-lg font-bold">
+          <span>Total Estimado:</span>
+          <span id="summary-modal-total" class="text-2xl text-emerald-500 font-black">$0.00</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="generatePDF58mm()" class="bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs flex justify-center items-center gap-1 active:bg-emerald-700">
+            📱 WhatsApp PDF
+          </button>
+          <button onclick="clearCurrentCart()" class="bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-bold py-3 rounded-xl text-xs active:opacity-80">
+            🗑️ Limpiar Carrito
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LÓGICA DE LA APLICACIÓN -->
+  <script>
+    const initialProducts = [
+  {"id": " BISTEC DE CERDO", "name": "Bistec de cerdo", "code": " BISTEC DE CERDO", "prices": {"- Sin Departamento -": 116}, "salePrice": 150},
+  {"id": " BISTECK DE CERDO", "name": "Bisteck de cerdo", "code": " BISTECK DE CERDO", "prices": {"- Sin Departamento -": 0}, "salePrice": 130},
+  {"id": " BISTECK DE RES", "name": "Bisteck de res", "code": " BISTECK DE RES", "prices": {"- Sin Departamento -": 0}, "salePrice": 230},
+  {"id": " BOLSA DE HIELO 1KG", "name": "Bolsa de hielo 1kg", "code": " BOLSA DE HIELO 1KG", "prices": {"- Sin Departamento -": 0}, "salePrice": 10},
+  {"id": " CARNE", "name": "Carne", "code": " CARNE", "prices": {"- Sin Departamento -": 0}, "salePrice": 240},
+  {"id": "7503000208573", "name": "Chiles güeros", "code": "7503000208573", "prices": {"- Sin Departamento -": 30.1}, "salePrice": 39},
+  {"id": " CLAVO DE OLOR", "name": "Clavo de olor", "code": " CLAVO DE OLOR", "prices": {"- Sin Departamento -": 0}, "salePrice": 300},
+  {"id": " CODILLO", "name": "Codillo", "code": " CODILLO", "prices": {"- Sin Departamento -": 0}, "salePrice": 72},
+  {"id": " SOBRE COMINO", "name": "Comino en sobre", "code": " SOBRE COMINO", "prices": {"- Sin Departamento -": 0}, "salePrice": 3},
+  {"id": " KNOR EN POLVO", "name": "Consomé de pollo", "code": " KNOR EN POLVO", "prices": {"- Sin Departamento -": 0}, "salePrice": 80},
+  {"id": " COSTILLA CON FALDA", "name": "Costilla con falda", "code": " COSTILLA CON FALDA", "prices": {"- Sin Departamento -": 126}, "salePrice": 160},
+  {"id": " CURCUMA EN POLVO", "name": "Cúrcuma en polvo", "code": " CURCUMA EN POLVO", "prices": {"- Sin Departamento -": 0}, "salePrice": 140},
+  {"id": " SOBRE CURRI", "name": "Curry en sobre", "code": " SOBRE CURRI", "prices": {"- Sin Departamento -": 0}, "salePrice": 3},
+  {"id": " DOMO BLUEBERRY", "name": "Domo blueberry", "code": " DOMO BLUEBERRY", "prices": {"- Sin Departamento -": 0}, "salePrice": 35},
+  {"id": " DULCE DE LECHE", "name": "Dulce de leche", "code": " DULCE DE LECHE", "prices": {"- Sin Departamento -": 0}, "salePrice": 6},
+  {"id": " ESPINAZO CERDO", "name": "Espinazo de cerdo", "code": " ESPINAZO CERDO", "prices": {"- Sin Departamento -": 84}, "salePrice": 110},
+  {"id": " FALDA CERDO", "name": "Falda de cerdo", "code": " FALDA CERDO", "prices": {"- Sin Departamento -": 92}, "salePrice": 120},
+  {"id": " SOBRE HIERBAS FINAS", "name": "Hierbas finas en sobre", "code": " SOBRE HIERBAS FINAS", "prices": {"- Sin Departamento -": 0}, "salePrice": 3},
+  {"id": " HOJA DE AGUACATE", "name": "Hoja de aguacate", "code": " HOJA DE AGUACATE", "prices": {"- Sin Departamento -": 0}, "salePrice": 5},
+  {"id": " JAMAICA", "name": "Jamaica", "code": " JAMAICA", "prices": {"- Sin Departamento -": 75}, "salePrice": 150},
+  {"id": " JENGIBRE EN POLVO", "name": "Jengibre en polvo", "code": " JENGIBRE EN POLVO", "prices": {"- Sin Departamento -": 0}, "salePrice": 140},
+  {"id": " MACIZA PUERCO", "name": "Maciza puerco", "code": " MACIZA PUERCO", "prices": {"- Sin Departamento -": 0}, "salePrice": 120},
+  {"id": " MIEL 500G", "name": "Miel 500g", "code": " MIEL 500G", "prices": {"- Sin Departamento -": 0}, "salePrice": 60},
+  {"id": " MOLIDA DE CERDO", "name": "Molida de cerdo", "code": " MOLIDA DE CERDO", "prices": {"- Sin Departamento -": 112}, "salePrice": 130},
+  {"id": " OREGANO", "name": "Orégano", "code": " OREGANO", "prices": {"- Sin Departamento -": 0}, "salePrice": 200},
+  {"id": "7508304316566", "name": "Papel aluminio 10m", "code": "7508304316566", "prices": {"- Sin Departamento -": 8.75}, "salePrice": 16},
+  {"id": "7502273320104", "name": "Palillos", "code": "7502273320104", "prices": {"- Sin Departamento -": 0}, "salePrice": 12},
+  {"id": " PAPRICA", "name": "Páprika", "code": " PAPRICA", "prices": {"- Sin Departamento -": 0}, "salePrice": 200},
+  {"id": " PASTA DE CHICHARRON", "name": "Pasta de chicharrón", "code": " PASTA DE CHICHARRON", "prices": {"- Sin Departamento -": 36.8}, "salePrice": 60},
+  {"id": " PILONCILLO", "name": "Piloncillo", "code": " PILONCILLO", "prices": {"- Sin Departamento -": 0}, "salePrice": 38},
+  {"id": " PLATANOS FRITOS", "name": "Plátanos fritos", "code": " PLATANOS FRITOS", "prices": {"- Sin Departamento -": 22}, "salePrice": 28},
+  {"id": " SAL FINA", "name": "Sal fina", "code": " SAL FINA", "prices": {"- Sin Departamento -": 0}, "salePrice": 12},
+  {"id": " SAL ROSA DEL HIMALAY", "name": "Sal Rosa del Himalaya fina", "code": " SAL ROSA DEL HIMALAY", "prices": {"- Sin Departamento -": 0}, "salePrice": 35},
+  {"id": "7501055377022", "name": "Senzao 2l", "code": "7501055377022", "prices": {"- Sin Departamento -": 0}, "salePrice": 28},
+  {"id": "7501055303878", "name": "Soda Fanta 2l", "code": "7501055303878", "prices": {"- Sin Departamento -": 0}, "salePrice": 28},
+  {"id": " SOBRE TOMILLO", "name": "Tomillo en sobre", "code": " SOBRE TOMILLO", "prices": {"- Sin Departamento -": 0}, "salePrice": 3},
+  {"id": "7500478044566", "name": "Tostitos bolzalza 115 gramos", "code": "7500478044566", "prices": {"- Sin Departamento -": 0}, "salePrice": 25},
+  {"id": "7500366004832", "name": "Totis chile y limón", "code": "7500366004832", "prices": {"- Sin Departamento -": 10.6}, "salePrice": 14},
+  {"id": "7500366002692", "name": "Totis donitas extreme", "code": "7500366002692", "prices": {"- Sin Departamento -": 10.6}, "salePrice": 14},
+  {"id": " TOTOPOS CASEROS", "name": "Totopos caseros", "code": " TOTOPOS CASEROS", "prices": {"- Sin Departamento -": 0}, "salePrice": 26},
+  {"id": "7503004770106", "name": "Aluminio 10 mts", "code": "7503004770106", "prices": {"- Sin Departamento -": 13}, "salePrice": 16},
+  {"id": " BICARBONATO", "name": "Bicarbonato", "code": " BICARBONATO", "prices": {"- Sin Departamento -": 18.4}, "salePrice": 30},
+  {"id": " BOLSITA DE CANELA", "name": "Bolsita de canela", "code": " BOLSITA DE CANELA", "prices": {"- Sin Departamento -": 0}, "salePrice": 3},
+  {"id": "5789531000097", "name": "Brocheta de bambú 20cm", "code": "5789531000097", "prices": {"- Sin Departamento -": 15}, "salePrice": 20},
+  {"id": "7503022458581", "name": "Cacahuate japonés", "code": "7503022458581", "prices": {"- Sin Departamento -": 9.63}, "salePrice": 15},
+  {"id": " CACAHUATE SURTIDO KG", "name": "Cacahuate surtido medio kilo", "code": " CACAHUATE SURTIDO KG", "prices": {"- Sin Departamento -": 0}, "salePrice": 45},
+  {"id": "7501653510043", "name": "Cerezas", "code": "7501653510043", "prices": {"- Sin Departamento -": 29.5}, "salePrice": 38},
+  {"id": " CHAROLA ALUMINIO", "name": "Charola aluminio", "code": " CHAROLA ALUMINIO", "prices": {"- Sin Departamento -": 0}, "salePrice": 22},
+  {"id": " CHICHARO SC", "name": "Chícharo sin cáscara", "code": " CHICHARO SC", "prices": {"- Sin Departamento -": 0}, "salePrice": 80},
+  {"id": " CHICHARRON PUERCO", "name": "Chicharrón de puerco", "code": " CHICHARRON PUERCO", "prices": {"- Sin Departamento -": 165}, "salePrice": 220},
+  {"id": " CHULETA AHUMADA", "name": "Chuleta ahumada", "code": " CHULETA AHUMADA", "prices": {"- Sin Departamento -": 84}, "salePrice": 100},
+  {"id": "7502219708799", "name": "Cinta de aislar", "code": "7502219708799", "prices": {"- Sin Departamento -": 11.5}, "salePrice": 15},
+  {"id": " COCOC RAYADO", "name": "Coco rayado", "code": " COCOC RAYADO", "prices": {"- Sin Departamento -": 0}, "salePrice": 15},
+  {"id": " COCO RAYADO KILO", "name": "Coco rayado (dup)", "code": " COCO RAYADO KILO", "prices": {"- Sin Departamento -": 0}, "salePrice": 150},
+  {"id": "7501000913282", "name": "Coffee Mate 34g", "code": "7501000913282", "prices": {"- Sin Departamento -": 7.27}, "salePrice": 9},
+  {"id": " COMINO KILO", "name": "Comino kilo", "code": " COMINO KILO", "prices": {"- Sin Departamento -": 115}, "salePrice": 150},
+  {"id": "7501005180306", "name": "Consomé Knorr pollo caja", "code": "7501005180306", "prices": {"- Sin Departamento -": 0}, "salePrice": 6},
+  {"id": "7500478015740", "name": "Crackets 89g", "code": "7500478015740", "prices": {"- Sin Departamento -": 11.8}, "salePrice": 15},
+  {"id": "7503029673017", "name": "Cuchara", "code": "7503029673017", "prices": {"- Sin Departamento -": 9}, "salePrice": 15},
+  {"id": "7501032339913", "name": "Danonino fresa", "code": "7501032339913", "prices": {"- Sin Departamento -": 5.95}, "salePrice": 7.74},
+  {"id": "7501055304691", "name": "Delaware Punch", "code": "7501055304691", "prices": {"- Sin Departamento -": 21.75}, "salePrice": 28},
+  {"id": "7501198355536", "name": "Dr Pepper 355ml", "code": "7501198355536", "prices": {"- Sin Departamento -": 0}, "salePrice": 18},
+  {"id": "7501017003167", "name": "Durazno en almíbar 820g", "code": "7501017003167", "prices": {"- Sin Departamento -": 61.4}, "salePrice": 65},
+  {"id": "666748001039", "name": "Fibra espiral", "code": "666748001039", "prices": {"- Sin Departamento -": 4.45}, "salePrice": 7},
+  {"id": "7502212953608", "name": "Fibra esponja 1 pieza", "code": "7502212953608", "prices": {"- Sin Departamento -": 4.45}, "salePrice": 10},
+  {"id": " HIELO BOLSA 5KG", "name": "Hielo bolsa 5 kg", "code": " HIELO BOLSA 5KG", "prices": {"- Sin Departamento -": 40}, "salePrice": 45},
+  {"id": " HARINA DE TRIGO", "name": "Harina de trigo", "code": " HARINA DE TRIGO", "prices": {"- Sin Departamento -": 0}, "salePrice": 26},
+  {"id": " HUEVO", "name": "Huevo", "code": " HUEVO", "prices": {"- Sin Departamento -": 31.5}, "salePrice": 41},
+  {"id": "7501764801078", "name": "Jarabe sabor Jamaica", "code": "7501764801078", "prices": {"- Sin Departamento -": 45}, "salePrice": 55},
+  {"id": "7506306313057", "name": "Knorr Caldo de Pollo 88gr", "code": "7506306313057", "prices": {"- Sin Departamento -": 14.56}, "salePrice": 20},
+  {"id": "7503059385003", "name": "Leche San Juan 1 lt", "code": "7503059385003", "prices": {"- Sin Departamento -": 23.16}, "salePrice": 29},
+  {"id": " LONGANIZA", "name": "Longaniza", "code": " LONGANIZA", "prices": {"- Sin Departamento -": 78}, "salePrice": 110},
+  {"id": " MANTECA", "name": "Mango", "code": " MANTECA", "prices": {"- Sin Departamento -": 0}, "salePrice": 70},
+  {"id": "724869100090", "name": "Mazapán 28g", "code": "724869100090", "prices": {"- Sin Departamento -": 3.16}, "salePrice": 5},
+  {"id": " MIEL", "name": "Miel", "code": " MIEL", "prices": {"- Sin Departamento -": 0}, "salePrice": 60},
+  {"id": "7503004770304", "name": "Película adherible 30m", "code": "7503004770304", "prices": {"- Sin Departamento -": 16}, "salePrice": 22},
+  {"id": "603554044287", "name": "Palitos de chocolate", "code": "603554044287", "prices": {"- Sin Departamento -": 0}, "salePrice": 1},
+  {"id": " PAPA A GRANEL", "name": "Papa a granel", "code": " PAPA A GRANEL", "prices": {"- Sin Departamento -": 0}, "salePrice": 200},
+  {"id": " CHILE PIQUIN", "name": "Piquín", "code": " CHILE PIQUIN", "prices": {"- Sin Departamento -": 60}, "salePrice": 80},
+  {"id": " SAL", "name": "Sal", "code": " SAL", "prices": {"- Sin Departamento -": 0}, "salePrice": 13},
+  {"id": "7506425602759", "name": "Servilletas", "code": "7506425602759", "prices": {"- Sin Departamento -": 0}, "salePrice": 15},
+  {"id": " TORTILLAS", "name": "Tortillas", "code": " TORTILLAS", "prices": {"- Sin Departamento -": 0}, "salePrice": 23},
+  {"id": "7501030486664", "name": "Tortillas de harina 22 piezas", "code": "7501030486664", "prices": {"- Sin Departamento -": 31.54}, "salePrice": 38},
+  {"id": " TOSTADAS CASERAS", "name": "Tostadas caseras", "code": " TOSTADAS CASERAS", "prices": {"- Sin Departamento -": 0}, "salePrice": 30},
+  {"id": " TOSTADAS DE AJONJOLI", "name": "Tostadas de ajonjolí", "code": " TOSTADAS DE AJONJOLI", "prices": {"- Sin Departamento -": 32}, "salePrice": 37},
+  {"id": "7500366004825", "name": "Totis donitas 55g", "code": "7500366004825", "prices": {"- Sin Departamento -": 10.6}, "salePrice": 14},
+  {"id": "7503023836142", "name": "Vuala chocolate", "code": "7503023836142", "prices": {"- Sin Departamento -": 15.33}, "salePrice": 18},
+  {"id": "41594206607", "name": "Vaso unicel 110 dar", "code": "41594206607", "prices": {"- Sin Departamento -": 0}, "salePrice": 16},
+  {"id": " YAKULT", "name": "Yakult", "code": " YAKULT", "prices": {"- Sin Departamento -": 0}, "salePrice": 9},
+  {"id": "7500810027783", "name": "Barcel 28g", "code": "7500810027783", "prices": {"barcel": 0}, "salePrice": 10},
+  {"id": "7500810013199", "name": "Big Mix Fuego 80g", "code": "7500810013199", "prices": {"barcel": 18.52}, "salePrice": 22},
+  {"id": "7500810013205", "name": "Big Mix Inglesa Limón", "code": "7500810013205", "prices": {"barcel": 18.48}, "salePrice": 22},
+  {"id": "7500810013182", "name": "Big Mix Queso", "code": "7500810013182", "prices": {"barcel": 18.52}, "salePrice": 22},
+  {"id": "7500810027646", "name": "Chipotles", "code": "7500810027646", "prices": {"barcel": 16.67}, "salePrice": 18},
+  {"id": "7500810012284", "name": "Chips papatinas 31g", "code": "7500810012284", "prices": {"barcel": 15.12}, "salePrice": 18},
+  {"id": "7500810012277", "name": "Chips papatinas Barcel", "code": "7500810012277", "prices": {"barcel": 0}, "salePrice": 18},
+  {"id": "7500810024546", "name": "Chip's Fuego 52g", "code": "7500810024546", "prices": {"barcel": 18.52}, "salePrice": 20},
+  {"id": "7500810024553", "name": "Chip's jalapeño 52gr", "code": "7500810024553", "prices": {"barcel": 18.52}, "salePrice": 20},
+  {"id": "7500810024560", "name": "Chip's sal 52gr", "code": "7500810024560", "prices": {"barcel": 18.52}, "salePrice": 20},
+  {"id": "7500810029046", "name": "Golden Nuts 78g", "code": "7500810029046", "prices": {"barcel": 16.8}, "salePrice": 20},
+  {"id": "7500810029053", "name": "Golden Nuts enchilados", "code": "7500810029053", "prices": {"barcel": 16.8}, "salePrice": 20},
+  {"id": "7500810048719", "name": "Golden Nuts mix botanero 78g", "code": "7500810048719", "prices": {"barcel": 18.52}, "salePrice": 20},
+  {"id": "757528044138", "name": "Hot Nuts Fuego", "code": "757528044138", "prices": {"barcel": 0}, "salePrice": 20},
+  {"id": "7500810008881", "name": "Hot Nuts Fuego 75g", "code": "7500810008881", "prices": {"barcel": 16.8}, "salePrice": 20},
+  {"id": "7500810005064", "name": "Kiyakis 120gr", "code": "7500810005064", "prices": {"barcel": 0}, "salePrice": 20},
+  {"id": "7500810027714", "name": "Kiyakis 60g", "code": "7500810027714", "prices": {"barcel": 12.6}, "salePrice": 15},
+  {"id": "7501030448242", "name": "Mini Takis Fuego", "code": "7501030448242", "prices": {"barcel": 7.7}, "salePrice": 10},
+  {"id": "7500810027813", "name": "Papas toreadas habanero", "code": "7500810027813", "prices": {"barcel": 13.44}, "salePrice": 16},
+  {"id": "7500810005057", "name": "Pop Karameladas 110g", "code": "7500810005057", "prices": {"barcel": 14.81}, "salePrice": 16},
+  {"id": "7500810013564", "name": "Pop queso y cheddar 45g", "code": "7500810013564", "prices": {"barcel": 13.44}, "salePrice": 16},
+  {"id": "7500810027837", "name": "Runners chile y limón", "code": "7500810027837", "prices": {"barcel": 16.67}, "salePrice": 18},
+  {"id": "7500810027820", "name": "Runners fuego", "code": "7500810027820", "prices": {"barcel": 16.67}, "salePrice": 18},
+  {"id": "7500810028599", "name": "Runners limón y sal 72g", "code": "7500810028599", "prices": {"barcel": 15.12}, "salePrice": 18},
+  {"id": "7500810028353", "name": "Takis Blue Heat 70g", "code": "7500810028353", "prices": {"barcel": 16.8}, "salePrice": 20},
+  {"id": "7500810003671", "name": "Takis Fuego 70g", "code": "7500810003671", "prices": {"barcel": 18.52}, "salePrice": 20},
+  {"id": "7500810000489", "name": "Takis Guacamoles 70g", "code": "7500810000489", "prices": {"barcel": 16.8}, "salePrice": 20},
+  {"id": "7500810041307", "name": "Takis Intense Nacho", "code": "7500810041307", "prices": {"barcel": 0}, "salePrice": 20},
+  {"id": "7500810000441", "name": "Takis original 70gr", "code": "7500810000441", "prices": {"barcel": 18.52}, "salePrice": 20},
+  {"id": "7500810000502", "name": "Takis Salsa Brava 70g", "code": "7500810000502", "prices": {"barcel": 16.8}, "salePrice": 20},
+  {"id": "7500810020975", "name": "Wapas queso 52g", "code": "7500810020975", "prices": {"barcel": 0}, "salePrice": 16},
+  {"id": "7501000640362", "name": "Galleta Giro", "code": "7501000640362", "prices": {"bimbo": 12.78}, "salePrice": 17},
+  {"id": "7500810011126", "name": "Galletas Príncipe 126g", "code": "7500810011126", "prices": {"bimbo": 0}, "salePrice": 22},
+  {"id": "7501030475743", "name": "Pingüinos", "code": "7501030475743", "prices": {"bimbo": 0}, "salePrice": 28},
+  {"id": "7501030418504", "name": "Príncipe maxitubo", "code": "7501030418504", "prices": {"bimbo": 0}, "salePrice": 32},
+  {"id": "7500810042311", "name": "Tarta sabor fresa", "code": "7500810042311", "prices": {"bimbo": 7.69}, "salePrice": 10},
+  {"id": "7501000635726", "name": "Arcoiris", "code": "7501000635726", "prices": {"bimbo": 13.87}, "salePrice": 18},
+  {"id": "7500478008926", "name": "Choquis", "code": "7500478008926", "prices": {"bimbo": 12.56}, "salePrice": 16},
+  {"id": "7501030477488", "name": "Magdalenas", "code": "7501030477488", "prices": {"bimbo": 18.26}, "salePrice": 22},
+  {"id": "7500810015797", "name": "Panqué mármol Bimbo", "code": "7500810015797", "prices": {"bimbo": 34.86}, "salePrice": 42},
+  {"id": "7501696252627", "name": "Aceite de oliva El Olivo", "code": "7501696252627", "prices": {"bimbo": 0}, "salePrice": 10},
+  {"id": "7501030444954", "name": "Animalitos Karamelo", "code": "7501030444954", "prices": {"bimbo": 17.11}, "salePrice": 22},
+  {"id": "7500810014721", "name": "Barritas fresa 75g", "code": "7500810014721", "prices": {"bimbo": 0}, "salePrice": 16},
+  {"id": "7500810014738", "name": "Barritas piña", "code": "7500810014738", "prices": {"bimbo": 13.28}, "salePrice": 16},
+  {"id": "7500810029206", "name": "Bigotes cajeta", "code": "7500810029206", "prices": {"bimbo": 12.3}, "salePrice": 18},
+  {"id": "7500810029077", "name": "Bigotes chocolate", "code": "7500810029077", "prices": {"bimbo": 12.3}, "salePrice": 18},
+  {"id": "7500810032978", "name": "Bimbo integral chico", "code": "7500810032978", "prices": {"bimbo": 0}, "salePrice": 28},
+  {"id": "7501000111602", "name": "Bimbollos Bimbo c8", "code": "7501000111602", "prices": {"bimbo": 43.6}, "salePrice": 52},
+  {"id": "7501030472698", "name": "Bimbuñuelos Bimbo", "code": "7501030472698", "prices": {"bimbo": 0}, "salePrice": 22},
+  {"id": "7501000153718", "name": "Bombonetes Marinela", "code": "7501000153718", "prices": {"bimbo": 0}, "salePrice": 15},
+  {"id": "7500810047422", "name": "Canelitas bites", "code": "7500810047422", "prices": {"bimbo": 0}, "salePrice": 10},
+  {"id": "7500810039267", "name": "Canelitas pastelito", "code": "7500810039267", "prices": {"bimbo": 9.96}, "salePrice": 12},
+  {"id": "7501030431220", "name": "Conchas Tía Rosa (130gr)", "code": "7501030431220", "prices": {"bimbo": 16.91}, "salePrice": 22},
+  {"id": "7500810022801", "name": "Canelitas 120gr", "code": "7500810022801", "prices": {"bimbo": 0}, "salePrice": 22},
+  {"id": "75002275", "name": "Choco Roles 67g", "code": "75002275", "prices": {"bimbo": 0}, "salePrice": 22},
+  {"id": "7501000112203", "name": "Colchones Bimbo 130g", "code": "7501000112203", "prices": {"bimbo": 13.28}, "salePrice": 16},
+  {"id": "7501000132706", "name": "Conchas Bimbo 120g", "code": "7501000132706", "prices": {"bimbo": 0}, "salePrice": 20},
+  {"id": "7503030374019", "name": "Croassantines", "code": "7503030374019", "prices": {"bimbo": 0}, "salePrice": 7},
+  {"id": "7500810045220", "name": "Croissant 55gr", "code": "7500810045220", "prices": {"bimbo": 12.45}, "salePrice": 15},
+  {"id": "7501000142705", "name": "Cuernitos Tía Rosa 100g", "code": "7501000142705", "prices": {"bimbo": 15.37}, "salePrice": 20},
+  {"id": "7500810015988", "name": "Deliciosas bombón", "code": "7500810015988", "prices": {"bimbo": 0}, "salePrice": 30},
+  {"id": "7500810016008", "name": "Deliciosas con chochitos", "code": "7500810016008", "prices": {"bimbo": 0}, "salePrice": 28},
+  {"id": "7501030418399", "name": "Donitas espolvoreadas 8 piezas", "code": "7501030418399", "prices": {"bimbo": 16.91}, "salePrice": 22},
+  {"id": "7501030463740", "name": "Deliciosas", "code": "7501030463740", "prices": {"bimbo": 16.8}, "salePrice": 20},
+  {"id": "7501030463733", "name": "Deliciosas (dup)", "code": "7501030463733", "prices": {"bimbo": 23.52}, "salePrice": 28},
+  {"id": "7501030463726", "name": "Deliciosas chocolate", "code": "7501030463726", "prices": {"bimbo": 16.8}, "salePrice": 20},
+  {"id": "7501030463719", "name": "Deliciosas chocolate (dup)", "code": "7501030463719", "prices": {"bimbo": 23.52}, "salePrice": 28},
+  {"id": "7500810047514", "name": "Dona Hershey's", "code": "7500810047514", "prices": {"bimbo": 12.45}, "salePrice": 15},
+  {"id": "7501030474227", "name": "Donas Bimbo", "code": "7501030474227", "prices": {"bimbo": 18.26}, "salePrice": 22},
+  {"id": "7501030420262", "name": "Doners 120gr", "code": "7501030420262", "prices": {"bimbo": 20.75}, "salePrice": 25},
+  {"id": "7501030464242", "name": "Doraditas", "code": "7501030464242", "prices": {"bimbo": 14.94}, "salePrice": 20},
+  {"id": "7503033555798", "name": "Doraditas nuez", "code": "7503033555798", "prices": {"bimbo": 14.94}, "salePrice": 20},
+  {"id": "7501030409854", "name": "Dúo Nito", "code": "7501030409854", "prices": {"bimbo": 23.52}, "salePrice": 28},
+  {"id": "7501000127344", "name": "Galletas Lors c8", "code": "7501000127344", "prices": {"bimbo": 0}, "salePrice": 18},
+  {"id": "7501000135301", "name": "Galletas Marías Lara 170g", "code": "7501000135301", "prices": {"bimbo": 15.12}, "salePrice": 18},
+  {"id": "7501000140855", "name": "Galletas Triki Trakes 85g", "code": "7501000140855", "prices": {"bimbo": 0}, "salePrice": 20},
+  {"id": "7501000153107", "name": "Gansito", "code": "7501000153107", "prices": {"bimbo": 14.94}, "salePrice": 18},
+  {"id": "7500810045596", "name": "Little Bites sorpresa 56g", "code": "7500810045596", "prices": {"bimbo": 13.83}, "salePrice": 18},
+  {"id": "7501030475514", "name": "Mantecadas con nuez", "code": "7501030475514", "prices": {"bimbo": 26.56}, "salePrice": 32},
+  {"id": "7500810014752", "name": "Mantecadas mármol 187.5gr", "code": "7500810014752", "prices": {"bimbo": 0}, "salePrice": 32},
+  {"id": "7501000123094", "name": "Mantecadas vainilla 62.5 gr", "code": "7501000123094", "prices": {"bimbo": 9.96}, "salePrice": 12},
+  {"id": "7501030456322", "name": "Manteca", "code": "7501030456322", "prices": {"bimbo": 0}, "salePrice": 26},
+  {"id": "7501030420859", "name": "Mantecada sabor vainilla", "code": "7501030420859", "prices": {"bimbo": 26.56}, "salePrice": 32},
+  {"id": "7501030456124", "name": "Mantecadas chispas chocolate 190g", "code": "7501030456124", "prices": {"bimbo": 0}, "salePrice": 26},
+  {"id": "7501030475521", "name": "Mantecadas chocolate", "code": "7501030475521", "prices": {"bimbo": 24.59}, "salePrice": 32},
+  {"id": "7500810038796", "name": "Mantecadas vainilla", "code": "7500810038796", "prices": {"bimbo": 12.45}, "salePrice": 15},
+  {"id": "7501030418542", "name": "Maseca antojitos", "code": "7501030418542", "prices": {"bimbo": 24.89}, "salePrice": 32},
+  {"id": "7501030457190", "name": "Maxi tubos Canelitas", "code": "7501030457190", "prices": {"bimbo": 26.88}, "salePrice": 32},
+  {"id": "7501030418559", "name": "Maxitubo barritas", "code": "7501030418559", "prices": {"bimbo": 24.89}, "salePrice": 32},
+  {"id": "7501030418528", "name": "Maxitubo polvorones", "code": "7501030418528", "prices": {"bimbo": 24.89}, "salePrice": 32},
+  {"id": "7501030457183", "name": "Maxitubo Triki Trakes", "code": "7501030457183", "prices": {"bimbo": 0}, "salePrice": 32},
+  {"id": "7501000111503", "name": "Medias Noches Bimbo", "code": "7501000111503", "prices": {"bimbo": 38.18}, "salePrice": 46},
+  {"id": "7501030419020", "name": "Mini Chocoroles 28gr", "code": "7501030419020", "prices": {"bimbo": 6.64}, "salePrice": 8},
+  {"id": "7501030419037", "name": "Mini Gansito", "code": "7501030419037", "prices": {"bimbo": 0}, "salePrice": 8},
+  {"id": "7501030419099", "name": "Mini Pingüino", "code": "7501030419099", "prices": {"bimbo": 6.64}, "salePrice": 8},
+  {"id": "7501030433453", "name": "Napolitano 140g", "code": "7501030433453", "prices": {"bimbo": 15.37}, "salePrice": 20},
+  {"id": "7501000112784", "name": "Nito Bimbo", "code": "7501000112784", "prices": {"bimbo": 14.11}, "salePrice": 18},
+  {"id": "7501030431169", "name": "Orejitas 71g", "code": "7501030431169", "prices": {"bimbo": 11.62}, "salePrice": 14},
+  {"id": "7500810015803", "name": "Panqué con pasas", "code": "7500810015803", "prices": {"bimbo": 32.28}, "salePrice": 42},
+  {"id": "7500810029183", "name": "Pan blanco Bimbo grande (620g)", "code": "7500810029183", "prices": {"bimbo": 40.67}, "salePrice": 50},
+  {"id": "7500810032985", "name": "Pan blanco CH", "code": "7500810032985", "prices": {"bimbo": 21.58}, "salePrice": 26},
+  {"id": "7501000111855", "name": "Pan molido Bimbo 175g", "code": "7501000111855", "prices": {"bimbo": 0}, "salePrice": 28},
+  {"id": "7501000149100", "name": "Pan molido crujiente 175g", "code": "7501000149100", "prices": {"bimbo": 23.24}, "salePrice": 28},
+  {"id": "7500810001660", "name": "Pan molido clásico Bimbo", "code": "7500810001660", "prices": {"bimbo": 0}, "salePrice": 40},
+  {"id": "7501000111800", "name": "Pan tostado Bimbo", "code": "7501000111800", "prices": {"bimbo": 28.22}, "salePrice": 35},
+  {"id": "7500810015810", "name": "Panqué con nuez", "code": "7500810015810", "prices": {"bimbo": 32.28}, "salePrice": 42},
+  {"id": "7500810040515", "name": "Panqué relleno Hershey's", "code": "7500810040515", "prices": {"bimbo": 0}, "salePrice": 44},
+  {"id": "7503029151638", "name": "Panqué vainilla", "code": "7503029151638", "prices": {"bimbo": 29}, "salePrice": 35},
+  {"id": "7501000112388", "name": "Panquecito chocolate", "code": "7501000112388", "prices": {"bimbo": 18.26}, "salePrice": 22},
+  {"id": "7500810039045", "name": "Pastelito Hershey's", "code": "7500810039045", "prices": {"bimbo": 11.62}, "salePrice": 14},
+  {"id": "7500810031278", "name": "Pastisetas 90g", "code": "7500810031278", "prices": {"bimbo": 23.52}, "salePrice": 30},
+  {"id": "7500810032268", "name": "Pastisetas chocolate 125g", "code": "7500810032268", "prices": {"bimbo": 25.2}, "salePrice": 30},
+  {"id": "7500810015834", "name": "Pastitas", "code": "7500810015834", "prices": {"bimbo": 0}, "salePrice": 12},
+  {"id": "7501030426912", "name": "Pay con nuez 96gr", "code": "7501030426912", "prices": {"bimbo": 20.75}, "salePrice": 25},
+  {"id": "7501030426905", "name": "Pay con piña", "code": "7501030426905", "prices": {"bimbo": 20.75}, "salePrice": 25},
+  {"id": "7501000153800", "name": "Pingüinos 80g", "code": "7501000153800", "prices": {"bimbo": 0}, "salePrice": 22},
+  {"id": "7503029151829", "name": "Plativolos Marinela", "code": "7503029151829", "prices": {"bimbo": 15.12}, "salePrice": 18},
+  {"id": "7501030458807", "name": "Polvoroncitos caseros individual", "code": "7501030458807", "prices": {"bimbo": 0}, "salePrice": 2},
+  {"id": "7500810028032", "name": "Polvorones 148gr", "code": "7500810028032", "prices": {"bimbo": 0}, "salePrice": 22},
+  {"id": "7500810011133", "name": "Príncipe avellana 126gr", "code": "7500810011133", "prices": {"bimbo": 18.48}, "salePrice": 22},
+  {"id": "7500810011140", "name": "Príncipe chocolate blanco", "code": "7500810011140", "prices": {"bimbo": 18.48}, "salePrice": 22},
+  {"id": "7500810011157", "name": "Príncipe limón", "code": "7500810011157", "prices": {"bimbo": 18.48}, "salePrice": 22},
+  {"id": "7501000112845", "name": "Rebanada pan Bimbo", "code": "7501000112845", "prices": {"bimbo": 0}, "salePrice": 8},
+  {"id": "7501000153763", "name": "Rocko Marinela", "code": "7501000153763", "prices": {"bimbo": 8.4}, "salePrice": 10},
+  {"id": "7503030199995", "name": "Roles con canela", "code": "7503030199995", "prices": {"bimbo": 0}, "salePrice": 25},
+  {"id": "7501000309726", "name": "Roles de canela con pasas", "code": "7501000309726", "prices": {"bimbo": 0}, "salePrice": 42},
+  {"id": "7501000153459", "name": "Rollo fresa Marinela", "code": "7501000153459", "prices": {"bimbo": 0}, "salePrice": 20},
+  {"id": "7501030425243", "name": "Semitas Tía Rosa", "code": "7501030425243", "prices": {"bimbo": 20.75}, "salePrice": 25},
+  {"id": "7501018310318", "name": "Sopa Moderna 200g es", "code": "7501018310318", "prices": {"bimbo": 0}, "salePrice": 10},
+  {"id": "7501000138944", "name": "Sponch 120g", "code": "7501000138944", "prices": {"bimbo": 0}, "salePrice": 22},
+  {"id": "7500810031872", "name": "Sponch 45g", "code": "7500810031872", "prices": {"bimbo": 8.4}, "salePrice": 10},
+  {"id": "7500810040478", "name": "Sponch mango", "code": "7500810040478", "prices": {"bimbo": 0}, "salePrice": 22},
+  {"id": "7503030374842", "name": "Sponch maxitubo", "code": "7503030374842", "prices": {"bimbo": 24.89}, "salePrice": 32},
+  {"id": "7500810025215", "name": "Suavicremas fresa 100g", "code": "7500810025215", "prices": {"bimbo": 16.8}, "salePrice": 20},
+  {"id": "7501000156214", "name": "Submarinos chocolate", "code": "7501000156214", "prices": {"bimbo": 0}, "salePrice": 20},
+  {"id": "7501000153374", "name": "Submarinos fresa 105g", "code": "7501000153374", "prices": {"bimbo": 16.6}, "salePrice": 20},
+  {"id": "7501000153282", "name": "Submarinos vainilla 105g", "code": "7501000153282", "prices": {"bimbo": 0}, "salePrice": 20},
+  {"id": "7500810015261", "name": "Tartinas con fresa", "code": "7500810015261", "prices": {"bimbo": 16.8}, "salePrice": 20},
+  {"id": "7500810016190", "name": "Tartinas con piña", "code": "7500810016190", "prices": {"bimbo": 16.8}, "salePrice": 20},
+  {"id": "7501030457008", "name": "Tiras doraditas 58g", "code": "7501030457008", "prices": {"bimbo": 8.31}, "salePrice": 10},
+  {"id": "7500810036624", "name": "Tortillas de harina 15pz", "code": "7500810036624", "prices": {"bimbo": 20.75}, "salePrice": 25},
+  {"id": "7500810026014", "name": "Tortillas del hogar", "code": "7500810026014", "prices": {"bimbo": 15.12}, "salePrice": 18},
+  {"id": "7501030430421", "name": "Tortillinas 30p", "code": "7501030430421", "prices": {"bimbo": 41.5}, "salePrice": 50},
+  {"id": "7501000157075", "name": "Tostadas Milpa Real 360g", "code": "7501000157075", "prices": {"bimbo": 0}, "salePrice": 37},
+  {"id": "658480001262", "name": "Tostadas Salmas", "code": "658480001262", "prices": {"bimbo": 0}, "salePrice": 38},
+  {"id": "7501030480778", "name": "Totopos Milpa Real 2", "code": "7501030480778", "prices": {"bimbo": 0}, "salePrice": 33},
+  {"id": "7502007294121", "name": "Vainilla San Lucas", "code": "7502007294121", "prices": {"bimbo": 0}, "salePrice": 10},
+  {"id": "7501030478409", "name": "Wonder integral", "code": "7501030478409", "prices": {"bimbo": 46.48}, "salePrice": 56},
+  {"id": " CHILE ANCHO", "name": "Chile ancho", "code": " CHILE ANCHO", "prices": {"CHILES SECOS": 0}, "salePrice": 200},
+  {"id": " CHILE MORITA", "name": "Chile morita", "code": " CHILE MORITA", "prices": {"CHILES SECOS": 0}, "salePrice": 120},
+  {"id": " CHILE PASILLA", "name": "Chile pasilla", "code": " CHILE PASILLA", "prices": {"CHILES SECOS": 235}, "salePrice": 280},
+  {"id": " TAMARINDO", "name": "Tamarindo", "code": " TAMARINDO", "prices": {"CHILES SECOS": 0}, "salePrice": 80},
+  {"id": "7501055304745", "name": "Coca Cola 3lt", "code": "7501055304745", "prices": {"coca": 45.25}, "salePrice": 53},
+  {"id": "7501055300952", "name": "Coca Cola 1 1/4 l retornable", "code": "7501055300952", "prices": {"coca": 19.25}, "salePrice": 25},
+  {"id": "7501055368570", "name": "Coca Cola 2.5 lt retornable", "code": "7501055368570", "prices": {"coca": 30.64}, "salePrice": 35},
+  {"id": "7501055349609", "name": "Coca Cola 235ml", "code": "7501055349609", "prices": {"coca": 8.58}, "salePrice": 10},
+  {"id": "7501055332175", "name": "Coca Cola 335 ml", "code": "7501055332175", "prices": {"coca": 0}, "salePrice": 14},
+  {"id": "7501055313068", "name": "Coca Cola 3l retornable", "code": "7501055313068", "prices": {"coca": 29.5}, "salePrice": 36},
+  {"id": "7501055361540", "name": "Coca Cola lata", "code": "7501055361540", "prices": {"coca": 19.41}, "salePrice": 23},
+  {"id": "75004699", "name": "Coca Cola 1/2 litro envase", "code": "75004699", "prices": {"coca": 14.38}, "salePrice": 17},
+  {"id": "75007614", "name": "Coca Cola 600 ml", "code": "75007614", "prices": {"coca": 17.95}, "salePrice": 22},
+  {"id": "IMPORTE COCA 2.5L", "name": "Importe Coca 2.5 l", "code": " IMPORTE COCA 2.5L", "prices": {"coca": 0}, "salePrice": 15},
+  {"id": "IMPORTE C3L", "name": "Importe Coca Cola 3l R", "code": " IMPORTE C3L", "prices": {"coca": 0}, "salePrice": 20},
+  {"id": "7501295600126", "name": "Leche Santa Clara 1lt", "code": "7501295600126", "prices": {"coca": 28.5}, "salePrice": 33},
+  {"id": "7501055340422", "name": "Sidral Mundet", "code": "7501055340422", "prices": {"coca": 33.75}, "salePrice": 41},
+  {"id": "7501055304806", "name": "Sprite 3l", "code": "7501055304806", "prices": {"coca": 33.75}, "salePrice": 41},
+  {"id": "7501071120176", "name": "Squirt toronja 1.5l", "code": "7501071120176", "prices": {"coca": 0}, "salePrice": 25},
+  {"id": "7501055330812", "name": "Valle Frut 3l", "code": "7501055330812", "prices": {"coca": 31.9}, "salePrice": 38},
+  {"id": "7502208800558", "name": "Charola cuadrada 066", "code": "7502208800558", "prices": {"DESECHABLES": 0}, "salePrice": 20},
+  {"id": "7502208805454", "name": "Charola Reyma 855", "code": "7502208805454", "prices": {"DESECHABLES": 0}, "salePrice": 25},
+  {"id": " CUCHARA PLASTICO", "name": "Cuchara plástico", "code": " CUCHARA PLASTICO", "prices": {"DESECHABLES": 0}, "salePrice": 12},
+  {"id": "7502208805225", "name": "Plato pastelero Reyma", "code": "7502208805225", "prices": {"DESECHABLES": 0}, "salePrice": 22},
+  {"id": " PLATO TERMICO 066", "name": "Plato térmico 066", "code": " PLATO TERMICO 066", "prices": {"DESECHABLES": 0}, "salePrice": 20},
+  {"id": "41594215289", "name": "Tapa unicel tazón y litro", "code": "41594215289", "prices": {"DESECHABLES": 0}, "salePrice": 37},
+  {"id": "41594206331", "name": "Tazón unicel", "code": "41594206331", "prices": {"DESECHABLES": 0}, "salePrice": 30},
+  {"id": "TENEDOR", "name": "Tenedor", "code": " TENEDOR", "prices": {"DESECHABLES": 0}, "salePrice": 12},
+  {"id": "VASO 8 OZ", "name": "Vaso 8 oz", "code": " VASO 8 OZ", "prices": {"DESECHABLES": 0}, "salePrice": 20},
+  {"id": "7500465203631", "name": "Vaso 8 oz (dup)", "code": "7500465203631", "prices": {"DESECHABLES": 5.3}, "salePrice": 20},
+  {"id": "7502208800077", "name": "Vaso desechable 8 Reyma", "code": "7502208800077", "prices": {"DESECHABLES": 25}, "salePrice": 32},
+  {"id": "41594206270", "name": "Vaso unicel 1lt", "code": "41594206270", "prices": {"DESECHABLES": 0}, "salePrice": 25},
+  {"id": "7503049695242", "name": "Volt Energy Fans", "code": "7503049695242", "prices": {"dimo": 13.75}, "salePrice": 20},
+  {"id": "7501064191886", "name": "Modelo Especial", "code": "7501064191886", "prices": {"dimo": 19.91}, "salePrice": 27},
+  {"id": "7501020556001", "name": "Nutri Leche 2 litros", "code": "7501020556001", "prices": {"dimo": 34.83}, "salePrice": 45},
+  {"id": "7501013105360", "name": "PauPau cereza", "code": "7501013105360", "prices": {"dimo": 0}, "salePrice": 10},
+  {"id": "7501013105377", "name": "PauPau manzana", "code": "7501013105377", "prices": {"dimo": 0}, "salePrice": 10},
+  {"id": "7501013105353", "name": "PauPau uva", "code": "7501013105353", "prices": {"dimo": 0}, "salePrice": 10},
+  {"id": "7713042173283", "name": "Servilletas La Prueba", "code": "7713042173283", "prices": {"dimo": 7.81}, "salePrice": 11},
+  {"id": "664804001092", "name": "Skyy mango-durazno 275ml", "code": "664804001092", "prices": {"dimo": 21.12}, "salePrice": 32},
+  {"id": "6648040012900", "name": "Skyy manzana verde 275ml", "code": "6648040012900", "prices": {"dimo": 21.12}, "salePrice": 32},
+  {"id": "7501052410142", "name": "Sobre café Legal 28g", "code": "7501052410142", "prices": {"dimo": 0}, "salePrice": 10},
+  {"id": "CAJETILLA MARLBORO", "name": "Cajetilla Marlboro", "code": " CAJETILLA MARLBORO", "prices": {"dimo": 93.1}, "salePrice": 120},
+  {"id": "CAJETILLA PALL-MALL", "name": "Cajetilla Pall Mall", "code": " CAJETILLA PALL-MALL", "prices": {"dimo": 0}, "salePrice": 96},
+  {"id": "75001322", "name": "Cigarros Marlboro rojos", "code": "75001322", "prices": {"dimo": 0}, "salePrice": 120},
+  {"id": "CIGARRO SUELTO LINK", "name": "Cigarro suelto Link", "code": " CIGARRO SUELTO LINK", "prices": {"dimo": 2.25}, "salePrice": 4},
+  {"id": "CIGARRO SUELTO", "name": "Cigarro suelto Pall Mall / Marlboro", "code": " CIGARRO SUELTO", "prices": {"dimo": 4.8}, "salePrice": 9},
+  {"id": "7503040150092", "name": "Link Ice Fusion", "code": "7503040150092", "prices": {"dimo": 35}, "salePrice": 45},
+  {"id": "7503040150115", "name": "Link rojos", "code": "7503040150115", "prices": {"dimo": 28.7}, "salePrice": 45},
+  {"id": "75021597", "name": "Marías Gamesa", "code": "75021597", "prices": {"dimo": 95.7}, "salePrice": 107},
+  {"id": "75052836", "name": "Pall Mall Tokio", "code": "75052836", "prices": {"dimo": 94.7}, "salePrice": 99},
+  {"id": "75071295", "name": "Pall Mall Alazka", "code": "75071295", "prices": {"dimo": 94.7}, "salePrice": 99},
+  {"id": "7501064199271", "name": "Misil Corona Extra", "code": "7501064199271", "prices": {"dimo": 0}, "salePrice": 37},
+  {"id": "7501053670507", "name": "Viña Real durazno 400ml", "code": "7501053670507", "prices": {"dimo": 20.55}, "salePrice": 32},
+  {"id": "7501064194146", "name": "Cerveza Viky mega (710 ml)", "code": "7501064194146", "prices": {"dimo": 30}, "salePrice": 37},
+  {"id": "7501064101205", "name": "Cerveza Corona mega", "code": "7501064101205", "prices": {"dimo": 36.58}, "salePrice": 49},
+  {"id": "7501064191909", "name": "Cerveza Victoria mega", "code": "7501064191909", "prices": {"dimo": 36.58}, "salePrice": 49},
+  {"id": "IMPORTE CAGUAMA", "name": "Importe caguama", "code": " IMPORTE CAGUAMA", "prices": {"dimo": 0}, "salePrice": 10},
+  {"id": "IMPORTE COCA 500ML", "name": "Importe Coca 500ml", "code": " IMPORTE COCA 500ML", "prices": {"dimo": 0}, "salePrice": 10},
+  {"id": "7503024460889", "name": "Modelo Especial mega (710 ml)", "code": "7503024460889", "prices": {"dimo": 34.16}, "salePrice": 39},
+  {"id": "7503032272801", "name": "Misil Indio 710 ml", "code": "7503032272801", "prices": {"dimo": 0}, "salePrice": 37},
+  {"id": "7501064194139", "name": "Victoria latón 473ml", "code": "7501064194139", "prices": {"dimo": 18.12}, "salePrice": 25},
+  {"id": "A2601100522034A", "name": "Bombón con chocolate grande", "code": " A2601100522034A", "prices": {"frijol": 9.5}, "salePrice": 12},
+  {"id": "737186930882", "name": "Mineralita 2 lt", "code": "737186930882", "prices": {"jarritos": 13.75}, "salePrice": 18},
+  {"id": "793573264107", "name": "Agua Skarch", "code": "793573264107", "prices": {"jarritos": 10}, "salePrice": 14},
+  {"id": "606110023887", "name": "Red Cola 237 ml", "code": "606110023887", "prices": {"jarritos": 8.54}, "salePrice": 10},
+  {"id": "606110024020", "name": "Agua Skarch 330 ml", "code": "606110024020", "prices": {"jarritos": 4.25}, "salePrice": 6},
+  {"id": "793573264091", "name": "Agua Skartch 600 ml", "code": "793573264091", "prices": {"jarritos": 7.08}, "salePrice": 9},
+  {"id": "7503006897634", "name": "Jarrito mandarina 237 ml", "code": "7503006897634", "prices": {"jarritos": 8.54}, "salePrice": 10},
+  {"id": "7503006897627", "name": "Jarrito manzana 237 ml", "code": "7503006897627", "prices": {"jarritos": 8.54}, "salePrice": 10},
+  {"id": "7503006897641", "name": "Jarrito toronja 237 ml", "code": "7503006897641", "prices": {"jarritos": 8.54}, "salePrice": 10},
+  {"id": "744886395057", "name": "Jarrito", "code": "744886395057", "prices": {"jarritos": 0}, "salePrice": 26},
+  {"id": "744886375059", "name": "Jarrito 2l mandarina", "code": "744886375059", "prices": {"jarritos": 0}, "salePrice": 26},
+  {"id": "7503006897214", "name": "Jarrito 2l manzana", "code": "7503006897214", "prices": {"jarritos": 0}, "salePrice": 26},
+  {"id": "744886385058", "name": "Jarrito 2l piña", "code": "744886385058", "prices": {"jarritos": 0}, "salePrice": 26},
+  {"id": "744886365050", "name": "Jarrito 2l tamarindo", "code": "744886365050", "prices": {"jarritos": 0}, "salePrice": 26},
+  {"id": "744886345052", "name": "Jarrito 2l toronja", "code": "744886345052", "prices": {"jarritos": 0}, "salePrice": 26},
+  {"id": "744886405053", "name": "Jarrito 2l Tutti Frutti", "code": "744886405053", "prices": {"jarritos": 0}, "salePrice": 26},
+  {"id": "7503006897597", "name": "Jarrito 2l uva", "code": "7503006897597", "prices": {"jarritos": 0}, "salePrice": 26},
+  {"id": "744886298822", "name": "Jarrito mandarina 600ml", "code": "744886298822", "prices": {"jarritos": 12.66}, "salePrice": 16},
+  {"id": "744886308828", "name": "Jarrito piña 600ml", "code": "744886308828", "prices": {"jarritos": 12.66}, "salePrice": 16},
+  {"id": "744886328826", "name": "Jarrito tamarindo 600 ml", "code": "744886328826", "prices": {"jarritos": 12.66}, "salePrice": 16},
+  {"id": "744886858828", "name": "Jarritos lata limón 355ml", "code": "744886858828", "prices": {"jarritos": 0}, "salePrice": 14},
+  {"id": "744886848829", "name": "Jarritos lata piña 355ml", "code": "744886848829", "prices": {"jarritos": 0}, "salePrice": 14},
+  {"id": "744886818822", "name": "Jarritos lata tamarindo 355ml", "code": "744886818822", "prices": {"jarritos": 0}, "salePrice": 14},
+  {"id": "744886828821", "name": "Jarritos lata Tutifruti 355ml", "code": "744886828821", "prices": {"jarritos": 0}, "salePrice": 14},
+  {"id": "7503006897191", "name": "Jarritos manzanita 600ml", "code": "7503006897191", "prices": {"jarritos": 12.66}, "salePrice": 16},
+  {"id": "744886318827", "name": "Jarritos Tutifruti 600ml", "code": "744886318827", "prices": {"jarritos": 12.66}, "salePrice": 16},
+  {"id": "7503006897603", "name": "Jarritos uva", "code": "7503006897603", "prices": {"jarritos": 12.66}, "salePrice": 16},
+  {"id": "737186930875", "name": "Mineralita 600ml", "code": "737186930875", "prices": {"jarritos": 8.75}, "salePrice": 12},
+  {"id": "793573950079", "name": "Red Cola 3lt", "code": "793573950079", "prices": {"jarritos": 29.81}, "salePrice": 36},
+  {"id": "781159053849", "name": "Sabrole", "code": "781159053849", "prices": {"jarritos": 0}, "salePrice": 17},
+  {"id": "40232895982", "name": "Skarch manzana", "code": "40232895982", "prices": {"jarritos": 0}, "salePrice": 15},
+  {"id": "606110023924", "name": "Skarch 10 litros", "code": "606110023924", "prices": {"jarritos": 30.66}, "salePrice": 38},
+  {"id": "40232896002", "name": "Skarch naranja", "code": "40232896002", "prices": {"jarritos": 0}, "salePrice": 15},
+  {"id": "7501073843042", "name": "Peñafiel 237ml", "code": "7501073843042", "prices": {"penafiel": 0}, "salePrice": 13},
+  {"id": "7501073845404", "name": "Peñafiel Soft", "code": "7501073845404", "prices": {"penafiel": 0}, "salePrice": 13},
+  {"id": "7501073800908", "name": "Agua mineral 2l", "code": "7501073800908", "prices": {"penafiel": 0}, "salePrice": 28},
+  {"id": "14800515329", "name": "Clamato 473ml", "code": "14800515329", "prices": {"penafiel": 22.51}, "salePrice": 29},
+  {"id": "14800000276", "name": "Clamato cubano", "code": "14800000276", "prices": {"penafiel": 0}, "salePrice": 29},
+  {"id": "7501073839892", "name": "Peñafiel limonada", "code": "7501073839892", "prices": {"penafiel": 0}, "salePrice": 35},
+  {"id": "7501073841949", "name": "Peñafiel piñada", "code": "7501073841949", "prices": {"penafiel": 0}, "salePrice": 35},
+  {"id": "7501055304721", "name": "Agua natural Ciel 15 lt", "code": "7501055304721", "prices": {"penafiel": 14.25}, "salePrice": 17},
+  {"id": "7501073839861", "name": "Peñafiel naranjada", "code": "7501073839861", "prices": {"penafiel": 29.65}, "salePrice": 37},
+  {"id": "7501031307258", "name": "Jumex Fresh cítricos", "code": "7501031307258", "prices": {"pepsi": 26.25}, "salePrice": 31},
+  {"id": "7501031307289", "name": "Jumex Fresh conga", "code": "7501031307289", "prices": {"pepsi": 26.25}, "salePrice": 31},
+  {"id": "7501031310098", "name": "Pepsi 3l", "code": "7501031310098", "prices": {"pepsi": 0}, "salePrice": 36},
+  {"id": "7501086802753", "name": "Agua Épura 20 l", "code": "7501086802753", "prices": {"pepsi": 55}, "salePrice": 65},
+  {"id": "7501031311682", "name": "Pepsi 1.5l", "code": "7501031311682", "prices": {"pepsi": 0}, "salePrice": 27},
+  {"id": "SOBRE ANIS", "name": "Anís en sobre", "code": " SOBRE ANIS", "prices": {"pila": 0}, "salePrice": 3},
+  {"id": "SOBRE ANIS ESTRELLA", "name": "Anís estrella en sobre", "code": " SOBRE ANIS ESTRELLA", "prices": {"pila": 0}, "salePrice": 6},
+  {"id": "7503022458741", "name": "Papa Sol jalapeño", "code": "7503022458741", "prices": {"pila": 13.33}, "salePrice": 18},
+  {"id": "7503017214208", "name": "Salsa mix 1.1kg sandía chamoy", "code": "7503017214208", "prices": {"pila": 56}, "salePrice": 73},
+  {"id": "7503017214437", "name": "Salsa mix peluches 1.1kg", "code": "7503017214437", "prices": {"pila": 56}, "salePrice": 73},
+  {"id": "7503017214253", "name": "Salsamix mora 1.1kg", "code": "7503017214253", "prices": {"pila": 56}, "salePrice": 73},
+  {"id": "7503022458512", "name": "Sol Tubi-papa limón 100g", "code": "7503022458512", "prices": {"pila": 13.33}, "salePrice": 18},
+  {"id": "7503020501623", "name": "Sol Tubi-papa original 100g", "code": "7503020501623", "prices": {"pila": 12.62}, "salePrice": 18},
+  {"id": "7503022458352", "name": "Solchesitos", "code": "7503022458352", "prices": {"pila": 7.07}, "salePrice": 10},
+  {"id": "AZUCAR", "name": "Azúcar", "code": " AZUCAR", "prices": {"pila": 16.2}, "salePrice": 25},
+  {"id": "SEMILLA DE GIRASOL", "name": "Semilla de girasol", "code": " SEMILLA DE GIRASOL", "prices": {"pila": 0}, "salePrice": 40},
+  {"id": "7503022458758", "name": "Papa Sol habanero", "code": "7503022458758", "prices": {"pila": 0}, "salePrice": 18},
+  {"id": "7503022458215", "name": "Pepita con sal (Sol) 100g", "code": "7503022458215", "prices": {"pila": 15.04}, "salePrice": 20},
+  {"id": "7503020501708", "name": "Papa Sol rifaditas", "code": "7503020501708", "prices": {"pila": 0}, "salePrice": 18},
+  {"id": "7503007176387", "name": "Sol Tubi surtida", "code": "7503007176387", "prices": {"pila": 15.1}, "salePrice": 20},
+  {"id": "7503022458314", "name": "Solchesitos dedo", "code": "7503022458314", "prices": {"pila": 8}, "salePrice": 10},
+  {"id": "7503020501661", "name": "Sol Tubi-papa adobada 100g", "code": "7503020501661", "prices": {"pila": 13}, "salePrice": 18},
+  {"id": "7503022458734", "name": "Sol Tubi-papa extrema 100g", "code": "7503022458734", "prices": {"pila": 13}, "salePrice": 18},
+  {"id": "7503022458321", "name": "Solchesitos (dup)", "code": "7503022458321", "prices": {"pila": 7.07}, "salePrice": 10},
+  {"id": "7503022458529", "name": "Solchesitos extremo", "code": "7503022458529", "prices": {"pila": 7.27}, "salePrice": 10},
+  {"id": "QUESO MANCHEGO", "name": "Queso manchego Caperucita", "code": " QUESO MANCHEGO", "prices": {"queso": 150}, "salePrice": 190},
+  {"id": "QUESO OAXACA", "name": "Queso Oaxaca", "code": " QUESO OAXACA", "prices": {"queso": 115}, "salePrice": 150},
+  {"id": "QUESO PANELA", "name": "Queso panela", "code": " QUESO PANELA", "prices": {"queso": 105}, "salePrice": 150},
+  {"id": "QUESO BOTANERO", "name": "Queso botanero", "code": " QUESO BOTANERO", "prices": {"quesos": 125}, "salePrice": 160},
+  {"id": "7501032601133", "name": "Queso amarillo nachos", "code": "7501032601133", "prices": {"quesos": 0}, "salePrice": 35},
+  {"id": "7500478038657", "name": "Sabritas receta crujiente sal 57g", "code": "7500478038657", "prices": {"sabritas": 18.84}, "salePrice": 22},
+  {"id": "7500478038671", "name": "Ruffles Receta crujiente jalapeño", "code": "7500478038671", "prices": {"sabritas": 18.84}, "salePrice": 22},
+  {"id": "7500478045938", "name": "Sabritas Flamin Hot", "code": "7500478045938", "prices": {"sabritas": 18.84}, "salePrice": 22},
+  {"id": "7500478043927", "name": "Sabritas original", "code": "7500478043927", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478043965", "name": "Sabritas crema y especias", "code": "7500478043965", "prices": {"sabritas": 18.84}, "salePrice": 22},
+  {"id": "7500478043958", "name": "Sabritas limón", "code": "7500478043958", "prices": {"sabritas": 18.84}, "salePrice": 22},
+  {"id": "7500478043941", "name": "Sabritas Flamin-Hot", "code": "7500478043941", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478044092", "name": "Sabritas adobadas", "code": "7500478044092", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478043972", "name": "Sabritas habanero", "code": "7500478043972", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478046706", "name": "Ruffles mega crunch", "code": "7500478046706", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478046720", "name": "Ruffles crunch jalapeño", "code": "7500478046720", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478046737", "name": "Ruffles Mc Fh", "code": "7500478046737", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478044368", "name": "Ruffles original", "code": "7500478044368", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478044221", "name": "Ruffles queso", "code": "7500478044221", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7501011131064", "name": "Doritos Nacho 146gr", "code": "7501011131064", "prices": {"sabritas": 33.6}, "salePrice": 42},
+  {"id": "7501011123878", "name": "Doritos incógnita chicos", "code": "7501011123878", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7501011123380", "name": "Doritos pizza intensa chico", "code": "7501011123380", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7501011163706", "name": "Doritos 3D Nacho chico", "code": "7501011163706", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7501011130272", "name": "Doritos Flamin Hot largo", "code": "7501011130272", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7500478018512", "name": "Doritos Dinamita chile y limón", "code": "7500478018512", "prices": {"sabritas": 18.81}, "salePrice": 22},
+  {"id": "7500478026036", "name": "Doritos Dinamita Flamin Hot", "code": "7500478026036", "prices": {"sabritas": 18.81}, "salePrice": 22},
+  {"id": "7501011123595", "name": "Doritos enchilado chico", "code": "7501011123595", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7501011127012", "name": "Sabritas Tostitos 72gms", "code": "7501011127012", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7501011126879", "name": "Tostitos Flamin Hot", "code": "7501011126879", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7501011116252", "name": "Fritos chile y limón", "code": "7501011116252", "prices": {"sabritas": 17.12}, "salePrice": 20},
+  {"id": "7501011110335", "name": "Fritos sal y limón", "code": "7501011110335", "prices": {"sabritas": 17.12}, "salePrice": 20},
+  {"id": "7501011112254", "name": "Fritos chorizo chipotle", "code": "7501011112254", "prices": {"sabritas": 17.12}, "salePrice": 20},
+  {"id": "7501011143586", "name": "Cheetos torciditos", "code": "7501011143586", "prices": {"sabritas": 0}, "salePrice": 17},
+  {"id": "7500478046034", "name": "Cheetos jalapeño", "code": "7500478046034", "prices": {"sabritas": 0}, "salePrice": 17},
+  {"id": "7500478046676", "name": "Cheetos Flamin Hot", "code": "7500478046676", "prices": {"sabritas": 15.41}, "salePrice": 18},
+  {"id": "7500478044214", "name": "Cheetos bolitas", "code": "7500478044214", "prices": {"sabritas": 15.41}, "salePrice": 18},
+  {"id": "7500478044184", "name": "Cheetos colmillos", "code": "7500478044184", "prices": {"sabritas": 15.41}, "salePrice": 18},
+  {"id": "7500478044115", "name": "Cheetos poffs", "code": "7500478044115", "prices": {"sabritas": 15.41}, "salePrice": 18},
+  {"id": "7501011155343", "name": "Poffets queso chicas", "code": "7501011155343", "prices": {"sabritas": 0}, "salePrice": 17},
+  {"id": "7500478050185", "name": "Paketaxo Queso", "code": "7500478050185", "prices": {"sabritas": 0}, "salePrice": 10},
+  {"id": "7500478044177", "name": "Paketaxo botanero", "code": "7500478044177", "prices": {"sabritas": 0}, "salePrice": 22},
+  {"id": "7500478044146", "name": "Paketaxo mezcladito", "code": "7500478044146", "prices": {"sabritas": 0}, "salePrice": 22},
+  {"id": "7500478044191", "name": "Paketaxo Flamin Hot", "code": "7500478044191", "prices": {"sabritas": 0}, "salePrice": 22},
+  {"id": "7500478044139", "name": "Paketaxo queso", "code": "7500478044139", "prices": {"sabritas": 0}, "salePrice": 22},
+  {"id": "7500478016587", "name": "Churrumais limón", "code": "7500478016587", "prices": {"sabritas": 0}, "salePrice": 17},
+  {"id": "7500478042319", "name": "Churrumais Flamin Hot", "code": "7500478042319", "prices": {"sabritas": 15.41}, "salePrice": 18},
+  {"id": "7501011111028", "name": "Rancheritos original", "code": "7501011111028", "prices": {"sabritas": 17.12}, "salePrice": 20},
+  {"id": "7501011142299", "name": "Crujitos", "code": "7501011142299", "prices": {"sabritas": 17.12}, "salePrice": 20},
+  {"id": "7501011151079", "name": "Chicharrón Sabritas chico", "code": "7501011151079", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "7501011149205", "name": "Sabritones 60g", "code": "7501011149205", "prices": {"sabritas": 13.7}, "salePrice": 17},
+  {"id": "7501011130937", "name": "Cheetos Xtra Fh 145gr", "code": "7501011130937", "prices": {"sabritas": 33.6}, "salePrice": 42},
+  {"id": "7501011165687", "name": "Sabritas original 171 gramos", "code": "7501011165687", "prices": {"sabritas": 0}, "salePrice": 60},
+  {"id": "7500478034277", "name": "Sabritas original 240g", "code": "7500478034277", "prices": {"sabritas": 0}, "salePrice": 90},
+  {"id": "7500478024711", "name": "Cheetos Xtra Flamin Hot 240 gramos", "code": "7500478024711", "prices": {"sabritas": 0}, "salePrice": 61},
+  {"id": "7501011154902", "name": "Paketaxo mezcladito 265gr", "code": "7501011154902", "prices": {"sabritas": 0}, "salePrice": 60},
+  {"id": "7501011155008", "name": "Paketaxo quexo", "code": "7501011155008", "prices": {"sabritas": 0}, "salePrice": 60},
+  {"id": "7501011155022", "name": "Paketazo familiar Xtra Flamin Hot", "code": "7501011155022", "prices": {"sabritas": 47.2}, "salePrice": 60},
+  {"id": "7501011151086", "name": "Sabritones 160gr", "code": "7501011151086", "prices": {"sabritas": 47.2}, "salePrice": 59},
+  {"id": "7501011167674", "name": "Ruffles queso (dup)", "code": "7501011167674", "prices": {"sabritas": 0}, "salePrice": 42},
+  {"id": "7500478037896", "name": "Cheetos mix 90g", "code": "7500478037896", "prices": {"sabritas": 0}, "salePrice": 22},
+  {"id": "7500478043873", "name": "Cheetox mix", "code": "7500478043873", "prices": {"sabritas": 0}, "salePrice": 10},
+  {"id": "7500478044290", "name": "Bolzaza Cheetos torciditos", "code": "7500478044290", "prices": {"sabritas": 22.2}, "salePrice": 26},
+  {"id": "7500478044283", "name": "Bolzaza Cheetos Xtra Flamin Hot", "code": "7500478044283", "prices": {"sabritas": 0}, "salePrice": 25},
+  {"id": "7500478044474", "name": "Bolzaza Doritos Dinamita Flamin Hot", "code": "7500478044474", "prices": {"sabritas": 0}, "salePrice": 26},
+  {"id": "7500478044467", "name": "Bolzaza Doritos Nacho", "code": "7500478044467", "prices": {"sabritas": 22.2}, "salePrice": 26},
+  {"id": "7500478043835", "name": "Bolzaza Flamin Hot", "code": "7500478043835", "prices": {"sabritas": 21.35}, "salePrice": 25},
+  {"id": "7500478043828", "name": "Bolzaza Incógnita Doritos", "code": "7500478043828", "prices": {"sabritas": 21.35}, "salePrice": 25},
+  {"id": "7500478045945", "name": "Bolzaza receta crujiente Flamin Hot", "code": "7500478045945", "prices": {"sabritas": 22.2}, "salePrice": 26},
+  {"id": "7500478044269", "name": "Bolzaza Ruffles", "code": "7500478044269", "prices": {"sabritas": 0}, "salePrice": 25},
+  {"id": "7500478044320", "name": "Bolzaza Sabritas original", "code": "7500478044320", "prices": {"sabritas": 22.2}, "salePrice": 26},
+  {"id": "7500478047505", "name": "Pizzerolas 41g", "code": "7500478047505", "prices": {"sabritas": 0}, "salePrice": 15},
+  {"id": "7500478047642", "name": "Quesabritas 40g", "code": "7500478047642", "prices": {"sabritas": 0}, "salePrice": 15},
+  {"id": "7500478051564", "name": "Sabritas RC chiles rojos 40g", "code": "7500478051564", "prices": {"sabritas": 0}, "salePrice": 15},
+  {"id": "7500478044337", "name": "Paketaxo Dark", "code": "7500478044337", "prices": {"sabritas": 0}, "salePrice": 10},
+  {"id": "7500478043866", "name": "Paketaxo quexo chico", "code": "7500478043866", "prices": {"sabritas": 7.93}, "salePrice": 10},
+  {"id": "7500478028672", "name": "Kacang Flamin' Hot 77g", "code": "7500478028672", "prices": {"sabritas": 15.85}, "salePrice": 20},
+  {"id": "7500478037483", "name": "Kacang Cheetos 77g", "code": "7500478037483", "prices": {"sabritas": 15.85}, "salePrice": 20},
+  {"id": "7500478022175", "name": "Cacahuate sal y limón Kacang", "code": "7500478022175", "prices": {"sabritas": 15.85}, "salePrice": 20},
+  {"id": "7500478022168", "name": "Cacahuate enchilado Kacang", "code": "7500478022168", "prices": {"sabritas": 0}, "salePrice": 18},
+  {"id": "7500478026555", "name": "Karate cacahuate japonés", "code": "7500478026555", "prices": {"sabritas": 15.85}, "salePrice": 20},
+  {"id": "7500478001408", "name": "Karate japonés 50g", "code": "7500478001408", "prices": {"sabritas": 0}, "salePrice": 10},
+  {"id": "7500478025985", "name": "Cacahuates Karate japonés", "code": "7500478025985", "prices": {"sabritas": 0}, "salePrice": 12},
+  {"id": "7500478018970", "name": "Mafer tostado sazonado 120g", "code": "7500478018970", "prices": {"sabritas": 0}, "salePrice": 32},
+  {"id": "7500478019014", "name": "Mafer japonés limón 120g", "code": "7500478019014", "prices": {"sabritas": 0}, "salePrice": 32},
+  {"id": "7500478019007", "name": "Mafer surtido salado 120g", "code": "7500478019007", "prices": {"sabritas": 0}, "salePrice": 32},
+  {"id": "7500810008874", "name": "Hot Nuts original 75g", "code": "7500810008874", "prices": {"sabritas": 16.8}, "salePrice": 20},
+  {"id": "7500478045853", "name": "Rancheritos salsa negra", "code": "7500478045853", "prices": {"sabritas": 0}, "salePrice": 10},
+  {"id": "7501011177239", "name": "Gudis", "code": "7501011177239", "prices": {"sabritas": 0}, "salePrice": 5},
+  {"id": "725181105015", "name": "Skwinkles", "code": "725181105015", "prices": {"sabritas": 6.5}, "salePrice": 8},
+  {"id": "7500478003457", "name": "Arena mágica", "code": "7500478003457", "prices": {"sabritas": 0}, "salePrice": 25},
+  {"id": "7500478009107", "name": "Paleta Tix Tix XL", "code": "7500478009107", "prices": {"sabritas": 10.72}, "salePrice": 13},
+  {"id": "7501011176713", "name": "Paleta Tix Tix con polvo", "code": "7501011176713", "prices": {"sabritas": 8.66}, "salePrice": 10},
+  {"id": "7501011136410", "name": "Bomblux metro", "code": "7501011136410", "prices": {"sabritas": 11.22}, "salePrice": 15},
+  {"id": "7501011140776", "name": "Inspireka armables", "code": "7501011140776", "prices": {"sabritas": 21.18}, "salePrice": 25},
+  {"id": "7501011138865", "name": "Inspireka Konstru-Y", "code": "7501011138865", "prices": {"sabritas": 21.18}, "salePrice": 25},
+  {"id": "7501011147942", "name": "Inspireka moldeable", "code": "7501011147942", "prices": {"sabritas": 21.18}, "salePrice": 25},
+  {"id": "7503023533492", "name": "Mentos", "code": "7503023533492", "prices": {"sabritas": 6.91}, "salePrice": 15},
+  {"id": "7500478029624", "name": "Milch 17g", "code": "7500478029624", "prices": {"sabritas": 7.85}, "salePrice": 10},
+  {"id": "7500478044504", "name": "Pinta Caritas", "code": "7500478044504", "prices": {"sabritas": 21.18}, "salePrice": 25},
+  {"id": "7501011159969", "name": "Pinta Frut Sonric's sobre", "code": "7501011159969", "prices": {"sabritas": 21.18}, "salePrice": 25},
+  {"id": "7501011145566", "name": "Rockaleta", "code": "7501011145566", "prices": {"sabritas": 8.48}, "salePrice": 10},
+  {"id": "7500478002290", "name": "Rockaleta Bites 30g", "code": "7500478002290", "prices": {"sabritas": 10.93}, "salePrice": 14},
+  {"id": "7500478002849", "name": "Rockaleta Manchate", "code": "7500478002849", "prices": {"sabritas": 11.95}, "salePrice": 14},
+  {"id": " TIXTIX", "name": "Tix Tix", "code": " TIXTIX", "prices": {"sabritas": 4.37}, "salePrice": 6},
+  {"id": "73390018382", "name": "Xtremes 57gr", "code": "73390018382", "prices": {"sabritas": 21.16}, "salePrice": 25},
+  {"id": "7501011126879", "name": "Tostitos Flamin Hot", "code": "7501011126879", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "73390018382", "name": "Xtremes 57gr", "code": "73390018382", "prices": {"sabritas": 21.16}, "salePrice": 25},
+  {"id": " AJO EN POLVO", "name": "Ajo en polvo", "code": " AJO EN POLVO", "prices": {"SEMILLAS": 0}, "salePrice": 80},
+  {"id": " ALPISTE", "name": "Alpiste simple", "code": " ALPISTE", "prices": {"SEMILLAS": 19.3}, "salePrice": 25},
+  {"id": " AJONJOLI", "name": "Ajonjolí", "code": " AJONJOLI", "prices": {"SEMILLAS": 0}, "salePrice": 100},
+  {"id": " ALMENDRA", "name": "Almendra", "code": " ALMENDRA", "prices": {"SEMILLAS": 0}, "salePrice": 240},
+  {"id": " AMARANTO NATURAL", "name": "Amaranto natural", "code": " AMARANTO NATURAL", "prices": {"SEMILLAS": 52}, "salePrice": 72},
+  {"id": "7502321120168", "name": "Arándano", "code": "7502321120168", "prices": {"SEMILLAS": 0}, "salePrice": 140},
+  {"id": " ARROZ", "name": "Arroz", "code": " ARROZ", "prices": {"SEMILLAS": 16}, "salePrice": 26},
+  {"id": " AVENA", "name": "Avena", "code": " AVENA", "prices": {"SEMILLAS": 0}, "salePrice": 24},
+  {"id": " BOLSITA PIMIENTA", "name": "Bolsita pimienta", "code": " BOLSITA PIMIENTA", "prices": {"SEMILLAS": 0}, "salePrice": 3},
+  {"id": " BOLSITA AMARANTO", "name": "Bolsita amaranto", "code": " BOLSITA AMARANTO", "prices": {"SEMILLAS": 0}, "salePrice": 5},
+  {"id": " BOLSITA DE PEPITA", "name": "Bolsita de pepita", "code": " BOLSITA DE PEPITA", "prices": {"SEMILLAS": 0}, "salePrice": 10},
+  {"id": " BOLSITA GIRASOL", "name": "Bolsita girasol", "code": " BOLSITA GIRASOL", "prices": {"SEMILLAS": 0}, "salePrice": 5},
+  {"id": " CIRUELA PASA KILO", "name": "Ciruela pasa kilo", "code": " CIRUELA PASA KILO", "prices": {"SEMILLAS": 0}, "salePrice": 150},
+  {"id": " COCO RAYADO", "name": "Coco rayado", "code": " COCO RAYADO", "prices": {"SEMILLAS": 0}, "salePrice": 15},
+  {"id": " CACAHUATE", "name": "Cacahuate", "code": " CACAHUATE", "prices": {"SEMILLAS": 0}, "salePrice": 88},
+  {"id": " CAMARON SECO", "name": "Camarón seco", "code": " CAMARON SECO", "prices": {"SEMILLAS": 0}, "salePrice": 350},
+  {"id": " CANELA EN BARRA", "name": "Canela en barra", "code": " CANELA EN BARRA", "prices": {"SEMILLAS": 0}, "salePrice": 10},
+  {"id": " CEREZA GRANEL", "name": "Cerezas en almíbar", "code": " CEREZA GRANEL", "prices": {"SEMILLAS": 178}, "salePrice": 250},
+  {"id": " CHIA", "name": "Chía", "code": " CHIA", "prices": {"SEMILLAS": 87}, "salePrice": 150},
+  {"id": " CIRUELA PASA", "name": "Ciruela pasa", "code": " CIRUELA PASA", "prices": {"SEMILLAS": 0}, "salePrice": 150},
+  {"id": " CONEJINA", "name": "Conejina", "code": " CONEJINA", "prices": {"SEMILLAS": 12}, "salePrice": 15},
+  {"id": " FECULA DE MAIZ", "name": "Fécula de maíz", "code": " FECULA DE MAIZ", "prices": {"SEMILLAS": 20}, "salePrice": 26},
+  {"id": " FRIJOL NEGRO", "name": "Frijol negro", "code": " FRIJOL NEGRO", "prices": {"SEMILLAS": 25.5}, "salePrice": 38},
+  {"id": " GARBANZA", "name": "Garbanzo", "code": " GARBANZA", "prices": {"SEMILLAS": 15}, "salePrice": 30},
+  {"id": " GRANOLA", "name": "Granola", "code": " GRANOLA", "prices": {"SEMILLAS": 0}, "salePrice": 80},
+  {"id": " HABA", "name": "Haba", "code": " HABA", "prices": {"SEMILLAS": 0}, "salePrice": 120},
+  {"id": " HOJAS PARA TAMAL", "name": "Hojas para tamal", "code": " HOJAS PARA TAMAL", "prices": {"SEMILLAS": 0}, "salePrice": 55},
+  {"id": " LAUREL BOLSITA", "name": "Laurel bolsita", "code": " LAUREL BOLSITA", "prices": {"SEMILLAS": 0}, "salePrice": 5},
+  {"id": " LENTEJA", "name": "Lenteja", "code": " LENTEJA", "prices": {"SEMILLAS": 24.5}, "salePrice": 36},
+  {"id": " LINAZA", "name": "Linaza", "code": " LINAZA", "prices": {"SEMILLAS": 0}, "salePrice": 60},
+  {"id": " MAIZ POZOLERO", "name": "Maíz pozolero", "code": " MAIZ POZOLERO", "prices": {"SEMILLAS": 0}, "salePrice": 24},
+  {"id": " MAIZ PALOMERO", "name": "Maíz palomero", "code": " MAIZ PALOMERO", "prices": {"SEMILLAS": 17.5}, "salePrice": 30},
+  {"id": " NUEZ", "name": "Nuez", "code": " NUEZ", "prices": {"SEMILLAS": 0}, "salePrice": 15},
+  {"id": " NUEZ KILO", "name": "Nuez de Castilla", "code": " NUEZ KILO", "prices": {"SEMILLAS": 0}, "salePrice": 350},
+  {"id": " NUEZ DE LA INDIA", "name": "Nuez de la India", "code": " NUEZ DE LA INDIA", "prices": {"SEMILLAS": 0}, "salePrice": 300},
+  {"id": " OREGANO BOLSITA", "name": "Orégano bolsita", "code": " OREGANO BOLSITA", "prices": {"SEMILLAS": 0}, "salePrice": 3},
+  {"id": " PEPITA EN BOLSITA", "name": "Pepita en bolsita", "code": " PEPITA EN BOLSITA", "prices": {"SEMILLAS": 0}, "salePrice": 10},
+  {"id": " PINOLE", "name": "Pinole", "code": " PINOLE", "prices": {"SEMILLAS": 42.9}, "salePrice": 60},
+  {"id": " PAN MOLIDO", "name": "Pan molido", "code": " PAN MOLIDO", "prices": {"SEMILLAS": 21}, "salePrice": 32},
+  {"id": " PAPRIKA", "name": "Paprika", "code": " PAPRIKA", "prices": {"SEMILLAS": 0}, "salePrice": 200},
+  {"id": " PASAS", "name": "Pasas", "code": " PASAS", "prices": {"SEMILLAS": 0}, "salePrice": 100},
+  {"id": " PEPITA A GRANEL", "name": "Pepita a granel", "code": " PEPITA A GRANEL", "prices": {"SEMILLAS": 0}, "salePrice": 160},
+  {"id": " PIMIENTA BOLSITA", "name": "Pimienta bolsita", "code": " PIMIENTA BOLSITA", "prices": {"SEMILLAS": 0}, "salePrice": 3},
+  {"id": " PIMIENTA CHICA", "name": "Pimienta chica", "code": " PIMIENTA CHICA", "prices": {"SEMILLAS": 0}, "salePrice": 180},
+  {"id": " PIMIENTA GORDA", "name": "Pimienta gorda", "code": " PIMIENTA GORDA", "prices": {"SEMILLAS": 0}, "salePrice": 180},
+  {"id": " PIMIENTA MOLIDA", "name": "Pimienta molida", "code": " PIMIENTA MOLIDA", "prices": {"SEMILLAS": 0}, "salePrice": 200},
+  {"id": " CALABAZA DE CASTILLA", "name": "Calabaza de Castilla", "code": " CALABAZA DE CASTILLA", "prices": {"verdura": 0}, "salePrice": 20},
+  {"id": " CIRUELA", "name": "Ciruela", "code": " CIRUELA", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " DOMO FRAMBUESA", "name": "Domo frambuesa", "code": " DOMO FRAMBUESA", "prices": {"verdura": 0}, "salePrice": 45},
+  {"id": " DOMO ZARZAMORA", "name": "Domo zarzamora", "code": " DOMO ZARZAMORA", "prices": {"verdura": 0}, "salePrice": 45},
+  {"id": " DURAZNO", "name": "Durazno", "code": " DURAZNO", "prices": {"verdura": 0}, "salePrice": 70},
+  {"id": " FRESA", "name": "Fresa", "code": " FRESA", "prices": {"verdura": 31.53}, "salePrice": 100},
+  {"id": " FRESA DOMO", "name": "Fresa domo", "code": " FRESA DOMO", "prices": {"verdura": 0}, "salePrice": 55},
+  {"id": " GUAYABA", "name": "Guayaba", "code": " GUAYABA", "prices": {"verdura": 12.5}, "salePrice": 26},
+  {"id": " HIGO", "name": "Higo", "code": " HIGO", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " JICAMA", "name": "Jícama", "code": " JICAMA", "prices": {"verdura": 0}, "salePrice": 28},
+  {"id": " KIWI", "name": "Kiwi", "code": " KIWI", "prices": {"verdura": 60}, "salePrice": 80},
+  {"id": " LICHE", "name": "Lichi", "code": " LICHE", "prices": {"verdura": 0}, "salePrice": 80},
+  {"id": " MAMEY", "name": "Mamey", "code": " MAMEY", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " MANDARINA", "name": "Maizena sobre vainilla", "code": " MANDARINA", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " MANGO", "name": "Mandarina", "code": " MANGO", "prices": {"verdura": 0}, "salePrice": 35},
+  {"id": " MANZANA AMARILLA", "name": "Mantequilla Lala 90 gr", "code": " MANZANA AMARILLA", "prices": {"verdura": 40}, "salePrice": 48},
+  {"id": " MANZANA ROJA", "name": "Manzana amarilla", "code": " MANZANA ROJA", "prices": {"verdura": 40}, "salePrice": 48},
+  {"id": " MANZANA VERDE", "name": "Manzana roja", "code": " MANZANA VERDE", "prices": {"verdura": 0}, "salePrice": 50},
+  {"id": " MELON", "name": "Melón", "code": " MELON", "prices": {"verdura": 17}, "salePrice": 50},
+  {"id": " NECTARINA", "name": "Nectarina", "code": " NECTARINA", "prices": {"verdura": 0}, "salePrice": 90},
+  {"id": " PAPAYA", "name": "Papaya", "code": " PAPAYA", "prices": {"verdura": 0}, "salePrice": 34},
+  {"id": " PERA", "name": "Peras", "code": " PERA", "prices": {"verdura": 0}, "salePrice": 50},
+  {"id": " PITAHAYA", "name": "Pitahaya", "code": " PITAHAYA", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " PITAYAS", "name": "Pitayas", "code": " PITAYAS", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " PIÑA", "name": "Piña", "code": " PIÑA", "prices": {"verdura": 36.25}, "salePrice": 40},
+  {"id": " PLATANO DOMINICO", "name": "Plátano domínico", "code": " PLATANO DOMINICO", "prices": {"verdura": 0}, "salePrice": 28},
+  {"id": " PLATANO MACHO", "name": "Plátano macho", "code": " PLATANO MACHO", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " PLATANO TABASCO", "name": "Plátano Tabasco", "code": " PLATANO TABASCO", "prices": {"verdura": 0}, "salePrice": 24},
+  {"id": " RAMBUTAN", "name": "Rambután", "code": " RAMBUTAN", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": "7503006897030", "name": "Red Cola 2l", "code": "7503006897030", "prices": {"verdura": 0}, "salePrice": 28},
+  {"id": " SANDIA", "name": "Sandía", "code": " SANDIA", "prices": {"verdura": 0}, "salePrice": 24},
+  {"id": " TORONJA", "name": "Toronja", "code": " TORONJA", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " TUNA", "name": "Tuna", "code": " TUNA", "prices": {"verdura": 0}, "salePrice": 20},
+  {"id": " UVA MORADA", "name": "Uva morada", "code": " UVA MORADA", "prices": {"verdura": 0}, "salePrice": 50},
+  {"id": " UVA VERDE", "name": "Uva verde", "code": " UVA VERDE", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " CAñA", "name": "Cañas", "code": " CAñA", "prices": {"verdura": 0}, "salePrice": 28},
+  {"id": " JUGO DE ZANAHORIA", "name": "Jugo de zanahoria", "code": " JUGO DE ZANAHORIA", "prices": {"verdura": 0}, "salePrice": 40},
+  {"id": " ACELGA", "name": "Acelga", "code": " ACELGA", "prices": {"verdura": 0}, "salePrice": 40},
+  {"id": " AGUACATE", "name": "Aguacate", "code": " AGUACATE", "prices": {"verdura": 0}, "salePrice": 65},
+  {"id": " AJO", "name": "Ajo", "code": " AJO", "prices": {"verdura": 0}, "salePrice": 120},
+  {"id": " ALFALFA", "name": "Alfalfa", "code": " ALFALFA", "prices": {"verdura": 10}, "salePrice": 17},
+  {"id": " APIO", "name": "Apio", "code": " APIO", "prices": {"verdura": 0}, "salePrice": 25},
+  {"id": " BETABEL", "name": "Betabel", "code": " BETABEL", "prices": {"verdura": 0}, "salePrice": 40},
+  {"id": " BROCOLI", "name": "Brócoli", "code": " BROCOLI", "prices": {"verdura": 0}, "salePrice": 28},
+  {"id": " CALABAZA", "name": "Calabaza", "code": " CALABAZA", "prices": {"verdura": 0}, "salePrice": 24},
+  {"id": " CEBOLLA BLANCA", "name": "Cebolla blanca", "code": " CEBOLLA BLANCA", "prices": {"verdura": 0}, "salePrice": 40},
+  {"id": " CEBOLLA MORADA", "name": "Cebolla morada", "code": " CEBOLLA MORADA", "prices": {"verdura": 0}, "salePrice": 20},
+  {"id": " CAMBRAY", "name": "Cebollitas cambray", "code": " CAMBRAY", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " CHAMPIÑON", "name": "Champiñón", "code": " CHAMPIÑON", "prices": {"verdura": 0}, "salePrice": 100},
+  {"id": " CHAMPIñON", "name": "Champiñón", "code": " CHAMPIñON", "prices": {"verdura": 0}, "salePrice": 100},
+  {"id": " CHAYOTE", "name": "Chayote", "code": " CHAYOTE", "prices": {"verdura": 0}, "salePrice": 24},
+  {"id": " CHICHARO", "name": "Chícharo", "code": " CHICHARO", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " CHILE CUARESMEÑO", "name": "Chile cuaresmeño", "code": " CHILE CUARESMEÑO", "prices": {"verdura": 0}, "salePrice": 56},
+  {"id": " CHILE HABANERO", "name": "Chile habanero", "code": " CHILE HABANERO", "prices": {"verdura": 0}, "salePrice": 100},
+  {"id": " CHILE POBLANO", "name": "Chile poblano", "code": " CHILE POBLANO", "prices": {"verdura": 0}, "salePrice": 36},
+  {"id": " CHILE SERRANO", "name": "Chile serrano", "code": " CHILE SERRANO", "prices": {"verdura": 0}, "salePrice": 55},
+  {"id": " CILANTRO", "name": "Cilantro", "code": " CILANTRO", "prices": {"verdura": 0}, "salePrice": 5},
+  {"id": " COL", "name": "Col", "code": " COL", "prices": {"verdura": 0}, "salePrice": 50},
+  {"id": " COLIFLOR", "name": "Coliflor", "code": " COLIFLOR", "prices": {"verdura": 0}, "salePrice": 0},
+  {"id": " CURCUMA RAIZ", "name": "Cúrcuma raíz", "code": " CURCUMA RAIZ", "prices": {"verdura": 0}, "salePrice": 70},
+  {"id": " EJOTE", "name": "Ejote", "code": " EJOTE", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " ELOTE", "name": "Elote", "code": " ELOTE", "prices": {"verdura": 0}, "salePrice": 10},
+  {"id": " EPAZOTE", "name": "Epazote", "code": " EPAZOTE", "prices": {"verdura": 0}, "salePrice": 5},
+  {"id": " ESPINACA", "name": "Espinaca", "code": " ESPINACA", "prices": {"verdura": 0}, "salePrice": 40},
+  {"id": " GRANADA", "name": "Granada", "code": " GRANADA", "prices": {"verdura": 0}, "salePrice": 50},
+  {"id": " HIERBABUENA", "name": "Hierbabuena", "code": " HIERBABUENA", "prices": {"verdura": 0}, "salePrice": 5},
+  {"id": " HABANERO", "name": "Habanero", "code": " HABANERO", "prices": {"verdura": 0}, "salePrice": 100},
+  {"id": " HIERBAS DE OLOR", "name": "Hierbas de olor", "code": " HIERBAS DE OLOR", "prices": {"verdura": 0}, "salePrice": 12},
+  {"id": " JENGIBRE RAIZ", "name": "Jengibre raíz", "code": " JENGIBRE RAIZ", "prices": {"verdura": 0}, "salePrice": 110},
+  {"id": " JITOMATE SALADET", "name": "Jitomate", "code": " JITOMATE SALADET", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " LECHUGA ITALIANA", "name": "Lechuga italiana", "code": " LECHUGA ITALIANA", "prices": {"verdura": 0}, "salePrice": 20},
+  {"id": " LECHUGA ROMANA", "name": "Lechuga romana", "code": " LECHUGA ROMANA", "prices": {"verdura": 0}, "salePrice": 24},
+  {"id": " LIMA", "name": "Lima", "code": " LIMA", "prices": {"verdura": 0}, "salePrice": 40},
+  {"id": " LIMON", "name": "Limón", "code": " LIMON", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " MENTA", "name": "Menta", "code": " MENTA", "prices": {"verdura": 0}, "salePrice": 0},
+  {"id": " MORRON", "name": "Morrón", "code": " MORRON", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " NOPALES", "name": "Nopales", "code": " NOPALES", "prices": {"verdura": 0}, "salePrice": 2.5},
+  {"id": " NARANJA", "name": "Naranja", "code": " NARANJA", "prices": {"verdura": 32.5}, "salePrice": 55},
+  {"id": " NOPAL", "name": "Nopal", "code": " NOPAL", "prices": {"verdura": 0}, "salePrice": 10},
+  {"id": " PAPA", "name": "Papa", "code": " PAPA", "prices": {"verdura": 0}, "salePrice": 28},
+  {"id": " PEPINO", "name": "Pepino", "code": " PEPINO", "prices": {"verdura": 13}, "salePrice": 26},
+  {"id": "100804305044154", "name": "Pera roja", "code": "100804305044154", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " PEREJIL", "name": "Perejil", "code": " PEREJIL", "prices": {"verdura": 0}, "salePrice": 3},
+  {"id": " PIMIENTO MORRON", "name": "Pimiento morrón", "code": " PIMIENTO MORRON", "prices": {"verdura": 0}, "salePrice": 60},
+  {"id": " RABANO", "name": "Rábanos", "code": " RABANO", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " RABANOS", "name": "Rábanos (dup)", "code": " RABANOS", "prices": {"verdura": 0}, "salePrice": 30},
+  {"id": " ROMERITOS", "name": "Romeritos", "code": " ROMERITOS", "prices": {"verdura": 0}, "salePrice": 26},
+  {"id": " TEJOCOTE", "name": "Tejocote", "code": " TEJOCOTE", "prices": {"verdura": 0}, "salePrice": 40},
+  {"id": " TOMATE", "name": "Tomate", "code": " TOMATE", "prices": {"verdura": 0}, "salePrice": 20},
+  {"id": " VERDOLAGAS", "name": "Verdolagas", "code": " VERDOLAGAS", "prices": {"verdura": 0}, "salePrice": 20},
+  {"id": " ZANAHORIA", "name": "Zanahoria", "code": " ZANAHORIA", "prices": {"verdura": 0}, "salePrice": 20},
+  {"id": "758104000159", "name": "Agua Bonafont 1.5 lt", "code": "758104000159", "prices": {"zorro": 10}, "salePrice": 15},
+  {"id": " CHILE DE ARBOL", "name": "Chile de árbol", "code": " CHILE DE ARBOL", "prices": {"zorro": 0}, "salePrice": 200},
+  {"id": " CHILE GUAJILLO", "name": "Chile guajillo", "code": " CHILE GUAJILLO", "prices": {"zorro": 0}, "salePrice": 160},
+  {"id": "7501020561197", "name": "Yogurt Lala fresa moras", "code": "7501020561197", "prices": {"zorro": 10.94}, "salePrice": 13},
+  {"id": "7501055916016", "name": "Crema Alpura 1/2", "code": "7501055916016", "prices": {"zorro": 34.32}, "salePrice": 40},
+  {"id": "7501055909520", "name": "Crema Alpura 1/2", "code": "7501055909520", "prices": {"zorro": 0}, "salePrice": 22},
+  {"id": "7501055919390", "name": "Crema Alpura 1/4", "code": "7501055919390", "prices": {"zorro": 16.74}, "salePrice": 22},
+  {"id": "7503020651892", "name": "Cup Noodles birria", "code": "7503020651892", "prices": {"zorro": 12.91}, "salePrice": 17},
+  {"id": "7501072220899", "name": "Dog Chow carne", "code": "7501072220899", "prices": {"zorro": 7.6}, "salePrice": 10},
+  {"id": "7501017005321", "name": "Elote dorado", "code": "7501017005321", "prices": {"zorro": 11.35}, "salePrice": 16},
+  {"id": "7501017004515", "name": "Elote dorado (dup)", "code": "7501017004515", "prices": {"zorro": 0}, "salePrice": 24},
+  {"id": "7500478043804", "name": "Emperador chocolate", "code": "7500478043804", "prices": {"zorro": 12.25}, "salePrice": 16},
+  {"id": "7500478021581", "name": "Emperador combinado", "code": "7500478021581", "prices": {"zorro": 12.25}, "salePrice": 16},
+  {"id": "7500478022540", "name": "Emperador nuez", "code": "7500478022540", "prices": {"zorro": 11.5}, "salePrice": 15},
+  {"id": "7500478022519", "name": "Emperador vainilla", "code": "7500478022519", "prices": {"zorro": 11.5}, "salePrice": 15},
+  {"id": "7501086106899", "name": "Encendedor desechable", "code": "7501086106899", "prices": {"zorro": 4.55}, "salePrice": 7},
+  {"id": "7501017043132", "name": "Ensalada campesina", "code": "7501017043132", "prices": {"zorro": 12.33}, "salePrice": 18},
+  {"id": "7501017004157", "name": "Ensalada de verduras", "code": "7501017004157", "prices": {"zorro": 15}, "salePrice": 23},
+  {"id": "7501017005345", "name": "Ensalada de verduras chica", "code": "7501017005345", "prices": {"zorro": 10.95}, "salePrice": 15},
+  {"id": "7501035910034", "name": "Fabuloso lavanda 1 lt", "code": "7501035910034", "prices": {"zorro": 23.25}, "salePrice": 30},
+  {"id": "7509546008202", "name": "Fabuloso energía naranja 1 lt", "code": "7509546008202", "prices": {"zorro": 22.6}, "salePrice": 30},
+  {"id": "75001186", "name": "Fabuloso mar fresco 500ml", "code": "75001186", "prices": {"zorro": 17.45}, "salePrice": 22},
+  {"id": "7509546008295", "name": "Fabuloso pasión de fruta", "code": "7509546008295", "prices": {"zorro": 23.25}, "salePrice": 30},
+  {"id": "7501017004294", "name": "Frijol Costeña entero", "code": "7501017004294", "prices": {"zorro": 13.33}, "salePrice": 17},
+  {"id": "7501017004362", "name": "Frijoles bayos enteros 560g", "code": "7501017004362", "prices": {"zorro": 13.33}, "salePrice": 17},
+  {"id": "7501017004270", "name": "Frijoles bayos refritos 580g", "code": "7501017004270", "prices": {"zorro": 14.73}, "salePrice": 19},
+  {"id": "7501071307782", "name": "Frijoles Isadora", "code": "7501071307782", "prices": {"zorro": 14.52}, "salePrice": 19},
+  {"id": "7501071307799", "name": "Frijoles negros Isadora", "code": "7501071307799", "prices": {"zorro": 15.17}, "salePrice": 19},
+  {"id": "7501071308598", "name": "Frijoles refritos", "code": "7501071308598", "prices": {"zorro": 0}, "salePrice": 19},
+  {"id": "735257002537", "name": "Gelatina durazno", "code": "735257002537", "prices": {"zorro": 11.03}, "salePrice": 13},
+  {"id": "36731326003", "name": "Gatorade 1l", "code": "36731326003", "prices": {"zorro": 28}, "salePrice": 35},
+  {"id": "36731323002", "name": "Gatorade lima-limón", "code": "36731323002", "prices": {"zorro": 28}, "salePrice": 35},
+  {"id": "75009076", "name": "Gelatina Dany fresa 125 gramos", "code": "75009076", "prices": {"zorro": 6.9}, "salePrice": 10},
+  {"id": "75009090", "name": "Gelatina Dany limón 125g", "code": "75009090", "prices": {"zorro": 6.9}, "salePrice": 10},
+  {"id": "75009083", "name": "Gelatina Dany piña 125g", "code": "75009083", "prices": {"zorro": 6.9}, "salePrice": 10},
+  {"id": "13000001243", "name": "Heinz 397g", "code": "13000001243", "prices": {"zorro": 25.62}, "salePrice": 34},
+  {"id": "7501013106893", "name": "Jugo arándano Jumex 960 ml", "code": "7501013106893", "prices": {"zorro": 42}, "salePrice": 49},
+  {"id": "7501023310044", "name": "Jalapeños en escabeche", "code": "7501023310044", "prices": {"zorro": 0}, "salePrice": 24},
+  {"id": " JAMON DE PAVO", "name": "Jamón de pavo", "code": " JAMON DE PAVO", "prices": {"zorro": 99.9}, "salePrice": 130},
+  {"id": " JAMON DE PIERNA", "name": "Jamón de pierna holandés FUD", "code": " JAMON DE PIERNA", "prices": {"zorro": 121.8}, "salePrice": 175},
+  {"id": "7501001604103", "name": "Jugo Maggi 100 ml", "code": "7501001604103", "prices": {"zorro": 36.78}, "salePrice": 48},
+  {"id": "7506306326477", "name": "Maizena", "code": "7506306326477", "prices": {"zorro": 11.3}, "salePrice": 15},
+  {"id": "7501005107013", "name": "Mazapán", "code": "7501005107013", "prices": {"zorro": 11.3}, "salePrice": 15},
+  {"id": "7501005106979", "name": "Maizena sobre nuez", "code": "7501005106979", "prices": {"zorro": 11.3}, "salePrice": 15},
+  {"id": "8719200450615", "name": "Mantechox relleno Hershey's", "code": "8719200450615", "prices": {"zorro": 8.72}, "salePrice": 13},
+  {"id": "7501020537970", "name": "Mantequilla Iberia", "code": "7501020537970", "prices": {"zorro": 0}, "salePrice": 25},
+  {"id": "7501022015445", "name": "Manzana verde", "code": "7501022015445", "prices": {"zorro": 34.37}, "salePrice": 40},
+  {"id": "7500478035915", "name": "Manzanita Sol 3lt", "code": "7500478035915", "prices": {"zorro": 13.7}, "salePrice": 18},
+  {"id": "7500478037254", "name": "Marías azucaradas", "code": "7500478037254", "prices": {"zorro": 23.75}, "salePrice": 30},
+  {"id": "7500478010592", "name": "Marías doradas 199g", "code": "7500478010592", "prices": {"zorro": 13.72}, "salePrice": 16},
+  {"id": "41789001956", "name": "Marlboro 100s", "code": "41789001956", "prices": {"zorro": 12.22}, "salePrice": 18},
+  {"id": "41789001154", "name": "Maruchan camarón", "code": "41789001154", "prices": {"zorro": 12.22}, "salePrice": 18},
+  {"id": "41789001215", "name": "Maruchan limón y habanero", "code": "41789001215", "prices": {"zorro": 0}, "salePrice": 18},
+  {"id": "41789002977", "name": "Maruchan Ramen camarón habanero y limón", "code": "41789002977", "prices": {"zorro": 6.28}, "salePrice": 8},
+  {"id": "41789002984", "name": "Maruchan Ramen camarón", "code": "41789002984", "prices": {"zorro": 6.28}, "salePrice": 8},
+  {"id": "41789002915", "name": "Maruchan Ramen camarón picante", "code": "41789002915", "prices": {"zorro": 6.28}, "salePrice": 8},
+  {"id": "41789002922", "name": "Maruchan Ramen pollo", "code": "41789002922", "prices": {"zorro": 6.28}, "salePrice": 8},
+  {"id": "41789001925", "name": "Maruchan Ramen res", "code": "41789001925", "prices": {"zorro": 0}, "salePrice": 18},
+  {"id": "41789001284", "name": "Maruchan res", "code": "41789001284", "prices": {"zorro": 0}, "salePrice": 18},
+  {"id": "7501077400708", "name": "Maruchan chile piquín", "code": "7501077400708", "prices": {"zorro": 18.45}, "salePrice": 24},
+  {"id": "7501003111739", "name": "Maxitubos barritas piña", "code": "7501003111739", "prices": {"zorro": 30.77}, "salePrice": 35},
+  {"id": "7501003336125", "name": "Mermelada fresa Mc 270g", "code": "7501003336125", "prices": {"zorro": 22.82}, "salePrice": 26},
+  {"id": "75049232", "name": "Mi Arroz rojo 17g", "code": "75049232", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501119500366", "name": "Microdin gotero", "code": "7501119500366", "prices": {"zorro": 0}, "salePrice": 30},
+  {"id": "7500435157964", "name": "Naturella Invisible", "code": "7500435157964", "prices": {"zorro": 17.06}, "salePrice": 22},
+  {"id": "7506339394719", "name": "Naturella Nocturna 8pz", "code": "7506339394719", "prices": {"zorro": 21.53}, "salePrice": 27},
+  {"id": "7506475104722", "name": "Nestlé La Lechera leche condensada original 375g", "code": "7506475104722", "prices": {"zorro": 25.65}, "salePrice": 35},
+  {"id": "7501020540666", "name": "Nutri Clásica 1lt", "code": "7501020540666", "prices": {"zorro": 18.72}, "salePrice": 24},
+  {"id": "7506425605330", "name": "Paquete Vogue 4 pz", "code": "7506425605330", "prices": {"zorro": 0}, "salePrice": 45},
+  {"id": "7501035911567", "name": "Pasta dental Colgate 50ml", "code": "7501035911567", "prices": {"zorro": 16.97}, "salePrice": 23},
+  {"id": "7501001155209", "name": "Pepto-Bismol (4 tabletas)", "code": "7501001155209", "prices": {"zorro": 0}, "salePrice": 26},
+  {"id": "7622210561558", "name": "Philadelphia 180g", "code": "7622210561558", "prices": {"zorro": 36.02}, "salePrice": 45},
+  {"id": "75038458", "name": "Pica Fresa", "code": "75038458", "prices": {"zorro": 0}, "salePrice": 1},
+  {"id": "7501025403027", "name": "Pinol 500ml", "code": "7501025403027", "prices": {"zorro": 15.86}, "salePrice": 21},
+  {"id": "7501092108108", "name": "Queso crema 1.36kg", "code": "7501092108108", "prices": {"zorro": 0}, "salePrice": 240},
+  {"id": " QUESO DE PUERCO", "name": "Queso de puerco FUD", "code": " QUESO DE PUERCO", "prices": {"zorro": 108.2}, "salePrice": 120},
+  {"id": "7501017006014", "name": "Rajas de jalapeño 105g", "code": "7501017006014", "prices": {"zorro": 7.63}, "salePrice": 10},
+  {"id": "7501017005024", "name": "Rajas de jalapeño 220g", "code": "7501017005024", "prices": {"zorro": 14.12}, "salePrice": 18},
+  {"id": "7501023311041", "name": "Rajas de jalapeño", "code": "7501023311041", "prices": {"zorro": 0}, "salePrice": 24},
+  {"id": "7506192505802", "name": "Riko Pollo", "code": "7506192505802", "prices": {"zorro": 0}, "salePrice": 5},
+  {"id": "7622210833709", "name": "Ritz 89g", "code": "7622210833709", "prices": {"zorro": 10.9}, "salePrice": 14},
+  {"id": "7501026004605", "name": "Roma 1kg", "code": "7501026004605", "prices": {"zorro": 38.52}, "salePrice": 46},
+  {"id": "7501026004612", "name": "Roma 500g", "code": "7501026004612", "prices": {"zorro": 19.38}, "salePrice": 24},
+  {"id": "7501019006692", "name": "Saba Buenas Noches 30pz", "code": "7501019006692", "prices": {"zorro": 72.58}, "salePrice": 100},
+  {"id": "7506195196984", "name": "Salvo 300 ml", "code": "7506195196984", "prices": {"zorro": 17.54}, "salePrice": 23},
+  {"id": "7501041941930", "name": "Sal de Uvas Picot", "code": "7501041941930", "prices": {"zorro": 3}, "salePrice": 5},
+  {"id": "7501000664221", "name": "Saladitas", "code": "7501000664221", "prices": {"zorro": 19.27}, "salePrice": 25},
+  {"id": " SALCHICHA DE PAVO", "name": "Salchicha de pavo San Antonio", "code": " SALCHICHA DE PAVO", "prices": {"zorro": 53.5}, "salePrice": 70},
+  {"id": " SALCHICHA FUD", "name": "Salchicha FUD de pavo", "code": " SALCHICHA FUD", "prices": {"zorro": 51.5}, "salePrice": 80},
+  {"id": "7501040009754", "name": "Salchicha Viena FUD 266g", "code": "7501040009754", "prices": {"zorro": 19.9}, "salePrice": 26},
+  {"id": "7501040009761", "name": "Salchichas pavo FUD 266g", "code": "7501040009761", "prices": {"zorro": 21.4}, "salePrice": 28},
+  {"id": "738545010481", "name": "Salsa botanera 385g", "code": "738545010481", "prices": {"zorro": 12.47}, "salePrice": 17},
+  {"id": "7501052472102", "name": "Salsa Catsup Clemente", "code": "7501052472102", "prices": {"zorro": 15.95}, "salePrice": 21},
+  {"id": "7500435146678", "name": "Salvo 215 ml", "code": "7500435146678", "prices": {"zorro": 11.88}, "salePrice": 15},
+  {"id": "7500435108256", "name": "Salvo 500ml", "code": "7500435108256", "prices": {"zorro": 28}, "salePrice": 35},
+  {"id": "7506339304824", "name": "Salvo 750 ml", "code": "7506339304824", "prices": {"zorro": 45.71}, "salePrice": 58},
+  {"id": "7500326103346", "name": "Sangría Señorial", "code": "7500326103346", "prices": {"zorro": 40.75}, "salePrice": 45},
+  {"id": "7501136700602", "name": "Servitoalla", "code": "7501136700602", "prices": {"zorro": 18.75}, "salePrice": 24},
+  {"id": "7506306249776", "name": "Shampoo Sedal 180ml", "code": "7506306249776", "prices": {"zorro": 16.66}, "salePrice": 25},
+  {"id": "7501055340002", "name": "Sidral Mundet (dup)", "code": "7501055340002", "prices": {"zorro": 21.75}, "salePrice": 28},
+  {"id": "7501055364077", "name": "Sidral Mundet manzana y durazno", "code": "7501055364077", "prices": {"zorro": 21.75}, "salePrice": 28},
+  {"id": "7501055305650", "name": "Soda Sprite 2l", "code": "7501055305650", "prices": {"zorro": 21.75}, "salePrice": 28.28},
+  {"id": "7501005129923", "name": "Sopa Knorr fideo 95g", "code": "7501005129923", "prices": {"zorro": 0}, "salePrice": 23},
+  {"id": "41789001987", "name": "Sopa Maruchan cam-chile", "code": "41789001987", "prices": {"zorro": 0}, "salePrice": 18},
+  {"id": "41789001864", "name": "Sopa Maruchan cam-lim-hab", "code": "41789001864", "prices": {"zorro": 0}, "salePrice": 18},
+  {"id": "41789001918", "name": "Sopa Maruchan pollo", "code": "41789001918", "prices": {"zorro": 0}, "salePrice": 18},
+  {"id": "7501018310561", "name": "Sopa Moderna 200g ca", "code": "7501018310561", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310554", "name": "Sopa Moderna 200g caracol", "code": "7501018310554", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310530", "name": "Sopa Moderna 200g co", "code": "7501018310530", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310028", "name": "Sopa Moderna 200g fi", "code": "7501018310028", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310035", "name": "Sopa Moderna 200g fi (dup 2)", "code": "7501018310035", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310752", "name": "Sopa Moderna 200g mo", "code": "7501018310752", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310103", "name": "Sopa Moderna 200g sp", "code": "7501018310103", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310608", "name": "Sopa pluma La Moderna 200g", "code": "7501018310608", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501071120305", "name": "Squirt toronja 3l", "code": "7501071120305", "prices": {"zorro": 33}, "salePrice": 41},
+  {"id": "7509546680156", "name": "Suavitel Complete Acqua", "code": "7509546680156", "prices": {"zorro": 20.32}, "salePrice": 26},
+  {"id": "7509546680132", "name": "Suavitel Complete primaveral", "code": "7509546680132", "prices": {"zorro": 20.2}, "salePrice": 26},
+  {"id": "7509546680163", "name": "Suavitel Complete sol", "code": "7509546680163", "prices": {"zorro": 20.32}, "salePrice": 26},
+  {"id": "7622202841736", "name": "Tang horchata", "code": "7622202841736", "prices": {"zorro": 6.54}, "salePrice": 9},
+  {"id": "7622202841767", "name": "Tang Jamaica", "code": "7622202841767", "prices": {"zorro": 6.54}, "salePrice": 9},
+  {"id": " TE", "name": "Té en sobre", "code": " TE", "prices": {"zorro": 1.2}, "salePrice": 2},
+  {"id": "7622210576910", "name": "Tang horchata (dup)", "code": "7622210576910", "prices": {"zorro": 4.34}, "salePrice": 9},
+  {"id": "7622210576965", "name": "Tang Jamaica (dup)", "code": "7622210576965", "prices": {"zorro": 4.34}, "salePrice": 6},
+  {"id": "7622210577153", "name": "Tang naranja", "code": "7622210577153", "prices": {"zorro": 4.34}, "salePrice": 6},
+  {"id": "7622202840999", "name": "Tang naranja (dup)", "code": "7622202840999", "prices": {"zorro": 6.54}, "salePrice": 9},
+  {"id": " TOCINETA", "name": "Tocineta", "code": " TOCINETA", "prices": {"zorro": 111}, "salePrice": 150},
+  {"id": "7503040863381", "name": "Veladora", "code": "7503040863381", "prices": {"zorro": 14.12}, "salePrice": 18.36},
+  {"id": "7502012640449", "name": "Veladora limonero", "code": "7502012640449", "prices": {"zorro": 22.3}, "salePrice": 26},
+  {"id": "97339000054", "name": "Valentina", "code": "97339000054", "prices": {"zorro": 14.27}, "salePrice": 18},
+  {"id": "7501083100029", "name": "Vinagre Barrilito blanco", "code": "7501083100029", "prices": {"zorro": 12.24}, "salePrice": 16},
+  {"id": "7501023329961", "name": "Vinagre blanco", "code": "7501023329961", "prices": {"zorro": 0}, "salePrice": 20},
+  {"id": "706460000665", "name": "Whiskas atún", "code": "706460000665", "prices": {"zorro": 9.28}, "salePrice": 12.06},
+  {"id": "706460000689", "name": "Whiskas res gato", "code": "706460000689", "prices": {"zorro": 9.28}, "salePrice": 12},
+  {"id": "706460000658", "name": "Whiskas sobre 85g po", "code": "706460000658", "prices": {"zorro": 9.28}, "salePrice": 12},
+  {"id": "7501055914838", "name": "Yogurt durazno Alpura", "code": "7501055914838", "prices": {"zorro": 11.33}, "salePrice": 15},
+  {"id": "7501055914807", "name": "Yogurt fresa y coco Alpura", "code": "7501055914807", "prices": {"zorro": 11.33}, "salePrice": 15},
+  {"id": "7501020561142", "name": "Yogurt Lala durazno", "code": "7501020561142", "prices": {"zorro": 10.5}, "salePrice": 13},
+  {"id": "7501020561159", "name": "Yogurt Lala fresa", "code": "7501020561159", "prices": {"zorro": 10.5}, "salePrice": 13},
+  {"id": "7501020561210", "name": "Yogurt Lala manzana", "code": "7501020561210", "prices": {"zorro": 10.5}, "salePrice": 13},
+  {"id": "7501020561234", "name": "Yogurt Lala piña coco", "code": "7501020561234", "prices": {"zorro": 10.5}, "salePrice": 13},
+  {"id": "7501020570854", "name": "Yomi Lala chocolate", "code": "7501020570854", "prices": {"zorro": 8.93}, "salePrice": 11},
+  {"id": "7501020570861", "name": "Yomi Lala fresa", "code": "7501020570861", "prices": {"zorro": 8.93}, "salePrice": 11},
+  {"id": "7506306245990", "name": "Zest Aqua 135g", "code": "7506306245990", "prices": {"zorro": 13.58}, "salePrice": 17},
+  {"id": "7501039400807", "name": "Boing mango 1 litro", "code": "7501039400807", "prices": {"zorro": 25.53}, "salePrice": 31},
+  {"id": "75001766", "name": "Boing 250ml fresa té", "code": "75001766", "prices": {"zorro": 8.23}, "salePrice": 10},
+  {"id": "75001797", "name": "Boing 250ml manzana", "code": "75001797", "prices": {"zorro": 8.15}, "salePrice": 10},
+  {"id": "75003166", "name": "Boing 500ml fresa té", "code": "75003166", "prices": {"zorro": 0}, "salePrice": 16},
+  {"id": "75003135", "name": "Boing 500ml guayaba", "code": "75003135", "prices": {"zorro": 13.07}, "salePrice": 16},
+  {"id": "75003104", "name": "Boing 500ml mango té", "code": "75003104", "prices": {"zorro": 13.07}, "salePrice": 16},
+  {"id": "75003159", "name": "Boing 500ml manzana", "code": "75003159", "prices": {"zorro": 13.07}, "salePrice": 16},
+  {"id": "75003180", "name": "Boing 500ml uva tetr", "code": "75003180", "prices": {"zorro": 13.25}, "salePrice": 16},
+  {"id": "75001803", "name": "Boing naranja 250ml", "code": "75001803", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "75003173", "name": "Boing naranja 500 ml", "code": "75003173", "prices": {"zorro": 0}, "salePrice": 16},
+  {"id": "7501039400821", "name": "Boing uva 1 litro", "code": "7501039400821", "prices": {"zorro": 0}, "salePrice": 31},
+  {"id": " QUESO DOBLE CREMA", "name": "Queso doble crema Chilchota", "code": " QUESO DOBLE CREMA", "prices": {"zorro": 118.2}, "salePrice": 130},
+  {"id": " SOPAS", "name": "Sopas", "code": " SOPAS", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7502007292219", "name": "Aceite de olivo 180 ml", "code": "7502007292219", "prices": {"zorro": 30.34}, "salePrice": 37},
+  {"id": "7503013328053", "name": "Atrapa moscas", "code": "7503013328053", "prices": {"zorro": 0}, "salePrice": 8},
+  {"id": "7501045400860", "name": "Atún Dolores 295 gramos", "code": "7501045400860", "prices": {"zorro": 40.75}, "salePrice": 49},
+  {"id": "75005443", "name": "Aceite 123 1/2 lt", "code": "75005443", "prices": {"zorro": 20.32}, "salePrice": 25},
+  {"id": "75002343", "name": "Aceite 123 litro", "code": "75002343", "prices": {"zorro": 40.2}, "salePrice": 46},
+  {"id": "7501048100200", "name": "Aceite Cristal", "code": "7501048100200", "prices": {"zorro": 18.04}, "salePrice": 23},
+  {"id": "7503000208030", "name": "Aceitunas sin hueso", "code": "7503000208030", "prices": {"zorro": 29.6}, "salePrice": 38},
+  {"id": "11848455570", "name": "Achiote", "code": "11848455570", "prices": {"zorro": 0}, "salePrice": 16},
+  {"id": "7501006559019", "name": "Act II", "code": "7501006559019", "prices": {"zorro": 12.8}, "salePrice": 17},
+  {"id": "7501006559026", "name": "Act II Extra Mantequilla", "code": "7501006559026", "prices": {"zorro": 0}, "salePrice": 17},
+  {"id": "7501035910072", "name": "Ajax bicloro polvo 388g", "code": "7501035910072", "prices": {"zorro": 33.89}, "salePrice": 43},
+  {"id": "75062583", "name": "Alka-Seltzer Boost", "code": "75062583", "prices": {"zorro": 8.2}, "salePrice": 15},
+  {"id": "7501055900039", "name": "Alpura 1l Clásico", "code": "7501055900039", "prices": {"zorro": 24.17}, "salePrice": 29},
+  {"id": "7501055901425", "name": "Alpura 1l deslactosada", "code": "7501055901425", "prices": {"zorro": 23.19}, "salePrice": 29},
+  {"id": "7503021589101", "name": "Aluminio 5m", "code": "7503021589101", "prices": {"zorro": 13.4}, "salePrice": 17},
+  {"id": "7501055327317", "name": "Ameyal 2l", "code": "7501055327317", "prices": {"zorro": 20.53}, "salePrice": 30},
+  {"id": "7501055376681", "name": "Ameyal Mundet", "code": "7501055376681", "prices": {"zorro": 21.75}, "salePrice": 28},
+  {"id": "7500435139977", "name": "Ariel Revitacolor líquido 400 ml", "code": "7500435139977", "prices": {"zorro": 16.43}, "salePrice": 22},
+  {"id": "7501045403908", "name": "Atún Dolores aceite", "code": "7501045403908", "prices": {"zorro": 18.85}, "salePrice": 25},
+  {"id": "7501045403915", "name": "Atún Dolores agua", "code": "7501045403915", "prices": {"zorro": 19.25}, "salePrice": 25},
+  {"id": "7441324567924", "name": "Bolsa negra grande kilo", "code": "7441324567924", "prices": {"zorro": 0}, "salePrice": 60},
+  {"id": "7506443105713", "name": "Benegastro 240g", "code": "7506443105713", "prices": {"zorro": 15.36}, "salePrice": 19},
+  {"id": "7501026027543", "name": "Blanca Nieves 500g", "code": "7501026027543", "prices": {"zorro": 17.64}, "salePrice": 22},
+  {"id": "7501039400845", "name": "Boing fresa 1lt", "code": "7501039400845", "prices": {"zorro": 26.05}, "salePrice": 31},
+  {"id": "7500478005833", "name": "Bombitos", "code": "7500478005833", "prices": {"zorro": 13.75}, "salePrice": 18},
+  {"id": "7501023318057", "name": "Chile chipotle San Marcos", "code": "7501023318057", "prices": {"zorro": 14.25}, "salePrice": 17},
+  {"id": "7501020513134", "name": "Crema LALA 200 ml", "code": "7501020513134", "prices": {"zorro": 18.74}, "salePrice": 24},
+  {"id": "75064273", "name": "Caprice Naturals 200ml", "code": "75064273", "prices": {"zorro": 15.53}, "salePrice": 21},
+  {"id": "7501058638083", "name": "Carlos V 18g", "code": "7501058638083", "prices": {"zorro": 7.62}, "salePrice": 12},
+  {"id": "75053901", "name": "Catsup 225g Del Monte", "code": "75053901", "prices": {"zorro": 11.66}, "salePrice": 16},
+  {"id": "75014339", "name": "Catsup 225g Del Monte (dup)", "code": "75014339", "prices": {"zorro": 11.4}, "salePrice": 15},
+  {"id": "7501003124142", "name": "Chícharos Herdez", "code": "7501003124142", "prices": {"zorro": 14.62}, "salePrice": 19},
+  {"id": "7501017005062", "name": "Chile nachos Costeña 220g", "code": "7501017005062", "prices": {"zorro": 16.65}, "salePrice": 22},
+  {"id": "7501023318040", "name": "Chipotle", "code": "7501023318040", "prices": {"zorro": 24}, "salePrice": 31},
+  {"id": "7501017006021", "name": "Chipotles adobados 105g", "code": "7501017006021", "prices": {"zorro": 12.36}, "salePrice": 17},
+  {"id": "7506205815867", "name": "Choco Milk 18g", "code": "7506205815867", "prices": {"zorro": 4.89}, "salePrice": 6},
+  {"id": "7501073411173", "name": "Chocolate Abuelita c6", "code": "7501073411173", "prices": {"zorro": 0}, "salePrice": 21},
+  {"id": "75000608", "name": "Cloralex 500ml", "code": "75000608", "prices": {"zorro": 8.76}, "salePrice": 11},
+  {"id": "75000615", "name": "Cloralex 950ml", "code": "75000615", "prices": {"zorro": 13.5}, "salePrice": 18},
+  {"id": "7501055915668", "name": "Leche Alpura chocolate 200 ml", "code": "7501055915668", "prices": {"zorro": 8.39}, "salePrice": 10},
+  {"id": "7501055377183", "name": "Leche Santa Clara chocolate 180 ml", "code": "7501055377183", "prices": {"zorro": 9.89}, "salePrice": 12},
+  {"id": "7501055377190", "name": "Leche Santa Clara fresa 180 ml", "code": "7501055377190", "prices": {"zorro": 9.89}, "salePrice": 12},
+  {"id": "7501055915705", "name": "Leche Alpura vainilla 200ml", "code": "7501055915705", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501058611062", "name": "Leche evaporada Clavel", "code": "7501058611062", "prices": {"zorro": 21}, "salePrice": 26},
+  {"id": "41789001253", "name": "Maruchan con camarón", "code": "41789001253", "prices": {"zorro": 0}, "salePrice": 18},
+  {"id": "MOZTAZA", "name": "Mostaza", "code": " MOZTAZA", "prices": {"zorro": 20.81}, "salePrice": 26},
+  {"id": "75001773", "name": "Boing 250ml guayaba", "code": "75001773", "prices": {"zorro": 8.15}, "salePrice": 10},
+  {"id": "75001759", "name": "Boing 250ml mango té", "code": "75001759", "prices": {"zorro": 8.15}, "salePrice": 10},
+  {"id": "75001834", "name": "Boing 250ml uva tetr", "code": "75001834", "prices": {"zorro": 8.15}, "salePrice": 10},
+  {"id": "BOLSA PARA BASURA CH", "name": "Bolsa para basura CH", "code": " BOLSA PARA BASURA CH", "prices": {"zorro": 0}, "salePrice": 6},
+  {"id": "BOLSA PARA BASURA GR", "name": "Bolsa para basura GR", "code": " BOLSA PARA BASURA GR", "prices": {"zorro": 0}, "salePrice": 12},
+  {"id": "99176316831", "name": "Cepillo de dientes", "code": "99176316831", "prices": {"zorro": 12.25}, "salePrice": 16},
+  {"id": "75083472", "name": "Clorets", "code": "75083472", "prices": {"zorro": 0.78}, "salePrice": 1},
+  {"id": "7501072220905", "name": "Dog Chow cordero", "code": "7501072220905", "prices": {"zorro": 7.6}, "salePrice": 10},
+  {"id": "7503002163023", "name": "Gel Xtreme 250g transparente", "code": "7503002163023", "prices": {"zorro": 21.05}, "salePrice": 26},
+  {"id": "6503322664195", "name": "Gomitas en gajo", "code": "6503322664195", "prices": {"zorro": 70}, "salePrice": 100},
+  {"id": "7501069210346", "name": "Harina para hot cakes Tres Estrellas", "code": "7501069210346", "prices": {"zorro": 31.57}, "salePrice": 40},
+  {"id": "7501013104714", "name": "Jumex durazno 475ml", "code": "7501013104714", "prices": {"zorro": 14.08}, "salePrice": 18},
+  {"id": "7501013102765", "name": "Jumex mango 475ml", "code": "7501013102765", "prices": {"zorro": 14.08}, "salePrice": 18},
+  {"id": "32239052000", "name": "Jugo Valle 413ml", "code": "32239052000", "prices": {"zorro": 14.73}, "salePrice": 21},
+  {"id": "7501013102789", "name": "Jumex mango 1lt", "code": "7501013102789", "prices": {"zorro": 0}, "salePrice": 30},
+  {"id": "7501013104073", "name": "Jumex manzana 1lt", "code": "7501013104073", "prices": {"zorro": 0}, "salePrice": 30},
+  {"id": "7501013104707", "name": "Jumex manzana 475ml", "code": "7501013104707", "prices": {"zorro": 14.08}, "salePrice": 18},
+  {"id": "7501005180504", "name": "Knorr tomate", "code": "7501005180504", "prices": {"zorro": 3.98}, "salePrice": 6},
+  {"id": "KNORR SUIZA CUBO", "name": "Knorr Suiza cubo", "code": " KNORR SUIZA CUBO", "prices": {"zorro": 0}, "salePrice": 6},
+  {"id": "7501055915682", "name": "Leche Alpura fresa 200ml", "code": "7501055915682", "prices": {"zorro": 8.16}, "salePrice": 10},
+  {"id": "7501005107150", "name": "Maizena sobre chocolate", "code": "7501005107150", "prices": {"zorro": 11.3}, "salePrice": 15},
+  {"id": "41789002960", "name": "Maruchan pollo", "code": "41789002960", "prices": {"zorro": 6.28}, "salePrice": 8},
+  {"id": "7501003303240", "name": "Mayonesa 228g", "code": "7501003303240", "prices": {"zorro": 32.62}, "salePrice": 39},
+  {"id": "7501003110305", "name": "Mostaza 220g", "code": "7501003110305", "prices": {"zorro": 18.32}, "salePrice": 24},
+  {"id": "7501003300676", "name": "Mostaza McCormick 115gr", "code": "7501003300676", "prices": {"zorro": 11.4}, "salePrice": 15},
+  {"id": "7501000911783", "name": "Nescafé 14g", "code": "7501000911783", "prices": {"zorro": 0}, "salePrice": 15},
+  {"id": "7501000912803", "name": "Nescafé clásico 42g", "code": "7501000912803", "prices": {"zorro": 41.96}, "salePrice": 54},
+  {"id": "76397007106", "name": "Puré de tomate La Costeña 350g", "code": "76397007106", "prices": {"zorro": 13.33}, "salePrice": 17},
+  {"id": "RICO POLLO", "name": "Rico Pollo", "code": " RICO POLLO", "prices": {"zorro": 0}, "salePrice": 5},
+  {"id": "7506425648160", "name": "Rollo papel Vogue", "code": "7506425648160", "prices": {"zorro": 10}, "salePrice": 13},
+  {"id": "7501026004629", "name": "Roma 250g", "code": "7501026004629", "prices": {"zorro": 9.74}, "salePrice": 13},
+  {"id": "SALCHICHAS", "name": "Salchichas", "code": " SALCHICHAS", "prices": {"zorro": 0}, "salePrice": 0},
+  {"id": "7509546080420", "name": "Shampoo Caprice Esp 750ml", "code": "7509546080420", "prices": {"zorro": 33}, "salePrice": 43},
+  {"id": "7501018320348", "name": "Sopa de spaghetti", "code": "7501018320348", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310585", "name": "Sopa engrane La Moderna", "code": "7501018310585", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310523", "name": "Sopa La Moderna 200g", "code": "7501018310523", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310745", "name": "Sopa Moderna 200g al", "code": "7501018310745", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310011", "name": "Sopa Moderna 200g fi (dup)", "code": "7501018310011", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310233", "name": "Sopa Moderna 200g le", "code": "7501018310233", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310257", "name": "Sopa Moderna 200g le (dup)", "code": "7501018310257", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310295", "name": "Sopa Moderna 200g lenteja", "code": "7501018310295", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310264", "name": "Sopa Moderna 200g mu", "code": "7501018310264", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "7501018310592", "name": "Sopa tornillo La Moderna", "code": "7501018310592", "prices": {"zorro": 0}, "salePrice": 10},
+  {"id": "650240035395", "name": "Suerox coco", "code": "650240035395", "prices": {"zorro": 0}, "salePrice": 23},
+  {"id": "650240032264", "name": "Suerox fresa kiwi", "code": "650240032264", "prices": {"zorro": 15.26}, "salePrice": 23},
+  {"id": "650240032257", "name": "Suerox manzana", "code": "650240032257", "prices": {"zorro": 0}, "salePrice": 23},
+  {"id": "650240032295", "name": "Suerox mora azul", "code": "650240032295", "prices": {"zorro": 15.26}, "salePrice": 23},
+  {"id": "650240032301", "name": "Suerox naranja mandarina", "code": "650240032301", "prices": {"zorro": 0}, "salePrice": 23},
+  {"id": "7622202841828", "name": "Tang mango", "code": "7622202841828", "prices": {"zorro": 6.54}, "salePrice": 9},
+  {"id": "VELADORA", "name": "Veladora en vaso", "code": " VELADORA", "prices": {"zorro": 0}, "salePrice": 15},
+  {"id": "7501083100036", "name": "Vinagre Barrilito manzana", "code": "7501083100036", "prices": {"zorro": 20.74}, "salePrice": 27},
+  {"id": "7501017003068", "name": "Vinagre blanco La Costeña 1l", "code": "7501017003068", "prices": {"zorro": 14.88}, "salePrice": 20},
+  {"id": "7506174504373", "name": "Whiskas atún y sardina", "code": "7506174504373", "prices": {"zorro": 9.28}, "salePrice": 12},
+  {"id": "738545010016", "name": "Botanera 1lt", "code": "738545010016", "prices": {"zorro": 29.96}, "salePrice": 39},
+  {"id": "7501020561906", "name": "Crema LALA 417 gramos", "code": "7501020561906", "prices": {"zorro": 32.3}, "salePrice": 42},
+  {"id": "CAMOTE", "name": "Camote", "code": " CAMOTE", "prices": {"": 0}, "salePrice": 36},
+  {"id": "7501055302925", "name": "Coca Cola 2lt NR", "code": "7501055302925", "prices": {"zorro": 36.43}, "salePrice": 41},
+  {"id": "7501011123588", "name": "Doritos Nacho atrevido chico", "code": "7501011123588", "prices": {"sabritas": 18.82}, "salePrice": 22},
+  {"id": "ELOTE DESGRANADO", "name": "Elote Desgranado", "code": " ELOTE DESGRANADO", "prices": {"": 0}, "salePrice": 50},
+  {"id": "7509546707099", "name": "Fabuloso Resca Lavanda", "code": "7509546707099", "prices": {"zorro": 0}, "salePrice": 22},
+  {"id": "7501017004423", "name": "Frijol Costeña Refritos Negros", "code": "7501017004423", "prices": {"zorro": 14.42}, "salePrice": 18},
+  {"id": "JITOMATE BOLA", "name": "Jitomate Bola", "code": " JITOMATE BOLA", "prices": {"": 0}, "salePrice": 20},
+  {"id": "7500478019755", "name": "Kacang Incognita 77g", "code": "7500478019755", "prices": {"sabritas": 15.85}, "salePrice": 20},
+  {"id": "7503027878308", "name": "Mentos Frutas 15g", "code": "7503027878308", "prices": {"sabritas": 6.05}, "salePrice": 8},
+  {"id": "7501064198519", "name": "Modelo Especial 1lt", "code": "7501064198519", "prices": {"dimo": 0}, "salePrice": 49},
+  {"id": "7500478043767", "name": "Paketon Emperador Chocolate", "code": "7500478043767", "prices": {"zorro": 23.86}, "salePrice": 31},
+  {"id": "QUESO RAYADO", "name": "Queso Rayado", "code": " QUESO RAYADO", "prices": {"": 65}, "salePrice": 100},
+  {"id": "7501295600157", "name": "Leche Santa Clara Deslactosada 1lt", "code": "7501295600157", "prices": {"zorro": 26.8}, "salePrice": 34},
+  {"id": "7500810040904", "name": "Takis Buckin Ranch 70g", "code": "7500810040904", "prices": {"barcel": 0}, "salePrice": 20}
+                            ];
+
+    let masterCatalog = [];
+    let cart = {};
+    let selectedSupplier = "zorro";
+    let reorderTimer = null;
+
+    let isQuickSaleActive = false;
+    let checkerSaleCart = {};
+    let selectedMatchedProductId = null;
+
+    const supplierLabels = {
+      zorro: "Zorro",
+      dimo: "Dimo",
+      vargas: "Casa Vargas",
+      sabritas: "Sabritas",
+      bimbo: "Bimbo",
+      jarritos: "Jarritos",
+      coca: "Coca Cola",
+      pepsi: "Pepsi",
+      frijolero: "Frijolero",
+      pila: "La Pila",
+      huevo: "Huevo"
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initDarkMode();
+      loadCatalog();
+      loadCart();
+      renderProducts();
+      updateTotals();
+    });
+
+    function initDarkMode() {
+      const isDark = localStorage.getItem("surtidor_dark_mode") === "true";
+      if (isDark) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+      updateDarkModeButtonUI(isDark);
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle("dark");
+      localStorage.setItem("surtidor_dark_mode", isDark);
+      updateDarkModeButtonUI(isDark);
+    }
+
+    function updateDarkModeButtonUI(isDark) {
+      const icon = document.getElementById("dark-mode-icon");
+      const text = document.getElementById("dark-mode-text");
+      if (icon && text) {
+        if (isDark) {
+          icon.innerText = "☀️";
+          text.innerText = "Modo Claro";
+        } else {
+          icon.innerText = "🌙";
+          text.innerText = "Modo Oscuro";
+        }
+      }
+    }
+
+    function clearSearchInput() {
+      document.getElementById("search-input").value = "";
+      filterProducts();
+    }
+
+    function toggleSettingsMenu(event) {
+      event.stopPropagation();
+      const dropdown = document.getElementById("settings-dropdown");
+      dropdown.classList.toggle("hidden");
+    }
+
+    function closeSettingsMenu() {
+      const dropdown = document.getElementById("settings-dropdown");
+      if (dropdown) dropdown.classList.add("hidden");
+    }
+
+    function closeSettingsMenuOnOutsideClick(event) {
+      const dropdown = document.getElementById("settings-dropdown");
+      const btn = document.getElementById("settings-btn");
+      if (dropdown && !dropdown.contains(event.target) && !btn.contains(event.target)) {
+        dropdown.classList.add("hidden");
+      }
+    }
+
+    function loadCatalog() {
+      const saved = localStorage.getItem("surtidor_catalog_v6");
+      if (saved) {
+        masterCatalog = JSON.parse(saved);
+      } else {
+        masterCatalog = [...initialProducts];
+        saveCatalog();
+      }
+      updateCatalogCount();
+    }
+
+    function saveCatalog() {
+      localStorage.setItem("surtidor_catalog_v6", JSON.stringify(masterCatalog));
+      updateCatalogCount();
+    }
+
+    function loadCart() {
+      const savedCart = localStorage.getItem("surtidor_cart_v1");
+      if (savedCart) {
+        try {
+          cart = JSON.parse(savedCart);
+        } catch (e) {
+          cart = {};
+        }
+      }
+    }
+
+    function saveCart() {
+      localStorage.setItem("surtidor_cart_v1", JSON.stringify(cart));
+    }
+
+    function updateCatalogCount() {
+      document.getElementById("catalog-count").innerText = `Base actual: ${masterCatalog.length} productos`;
+    }
+
+    // 1. IMPORTADOR DUAL (Lee tu JSON Maestro O el CSV de Eleventa respetando proveedores y categorías)
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      const fileName = file.name.toLowerCase();
+
+      // CASO A: Si subes un respaldo JSON tradicional
+      if (fileName.endsWith('.json')) {
+        reader.onload = function(e) {
+          try {
+            const importedData = JSON.parse(e.target.result);
+            if (Array.isArray(importedData)) {
+              masterCatalog = importedData;
+              saveCatalog();
+              renderProducts();
+              updateTotals();
+              if (typeof closeSettingsMenu === 'function') closeSettingsMenu();
+              alert(`¡Éxito! Se cargaron ${importedData.length} productos al catálogo.`);
+            } else {
+              alert("El archivo JSON debe contener una lista ([]) de productos.");
+            }
+          } catch (err) {
+            alert("Error al leer el archivo JSON.");
+          }
+        };
+        reader.readAsText(file);
+      } 
+      
+      // CASO B: Si subes el CSV de Eleventa para fusionarlo sin perder proveedores
+      else if (fileName.endsWith('.csv')) {
+        reader.onload = function(e) {
+          const text = e.target.result;
+          const lines = text.split('\n');
+          
+          let addedCount = 0;
+          let updatedCount = 0;
+
+          lines.forEach((line, index) => {
+            if (index === 0 || !line.trim()) return; // Saltar cabecera y líneas vacías
+
+            const cols = line.split(/[\t,]+/).map(c => c.trim().replace(/^["']|["']$/g, ''));
+            if (cols.length < 2) return;
+
+            const code = cols[0] || "";
+            const name = cols[1] ? cols[1].toUpperCase() : "";
+            const salePrice = parseFloat(cols[3]) || 0;
+            const department = cols[7] || "- Sin Departamento -";
+
+            if (!name) return;
+
+            // Buscar si ya existe por código de barras o por nombre exacto
+            let existingProd = masterCatalog.find(p => (code && p.code === code) || p.name === name);
+
+            if (existingProd) {
+              // Actualiza precio de venta y departamento, PERO BLINDA y respeta 'prices' y 'syncCost'
+              if (salePrice > 0) existingProd.salePrice = salePrice;
+              if (code && !existingProd.code) existingProd.code = code;
+              if (department) existingProd.department = department;
+              updatedCount++;
+            } else {
+              // Producto nuevo creado en Eleventa: se absorbe limpio
+              const newProd = {
+                id: code || String(Date.now() + Math.random()),
+                name: name,
+                code: code,
+                prices: {},
+                syncCost: 0,
+                salePrice: salePrice,
+                department: department
+              };
+              masterCatalog.push(newProd);
+              addedCount++;
+            }
+          });
+
+          saveCatalog();
+          renderProducts();
+          updateTotals();
+          if (typeof closeSettingsMenu === 'function') closeSettingsMenu();
+          alert(`¡Sincronización con Eleventa exitosa!\n- Productos nuevos integrados: ${addedCount}\n- Actualizados (Proveedores blindados): ${updatedCount}`);
+        };
+        reader.readAsText(file);
+      } else {
+        alert("Por favor selecciona un archivo .json o .csv válido.");
+      }
+
+      event.target.value = "";
+    }
+
+    // 2. EXPORTADOR JSON MAESTRO (En una sola línea por producto, como lo tenías)
+    function exportJSON() {
+      if (masterCatalog.length === 0) {
+        alert("No hay productos en el catálogo.");
+        return;
+      }
+      const lines = masterCatalog.map(p => JSON.stringify(p));
+      const jsonString = "[\n  " + lines.join(",\n  ") + "\n]";
+      
+      const blob = new Blob([jsonString], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.href = url;
+      downloadAnchor.download = `productos_tienda_${Date.now()}.json`;
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      document.body.removeChild(downloadAnchor);
+      URL.revokeObjectURL(url);
+    }
+
+    // 3. EXPORTADOR CSV PARA ELEVENTA (Genera el archivo listo para reimportar allá)
+    function exportEleventaCSV() {
+      if (masterCatalog.length === 0) {
+        alert("No hay productos en el catálogo.");
+        return;
+      }
+
+      let csvContent = "Codigo\tDescripcion\tPrecio Costo\tPrecio Venta\tPrecio Mayoreo\tInventario\tInv. Minimo\tDepartamento\r\n";
+
+      masterCatalog.forEach(p => {
+        const code = p.code || "";
+        const name = p.name || "";
+        const cost = p.syncCost || 0; 
+        const sale = p.salePrice || 0;
+        const wholesale = 0.00;
+        const inv = "N/A";
+        const minInv = "0.000";
+        const dept = p.department || "- Sin Departamento -";
+
+        csvContent += `${code}\t${name}\t$${cost.toFixed(2)}\t$${sale.toFixed(2)}\t$${wholesale.toFixed(2)}\t${inv}\t${minInv}\t${dept}\r\n`;
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.href = url;
+      downloadAnchor.download = `eleventa_sincronizado_${Date.now()}.csv`;
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      document.body.removeChild(downloadAnchor);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetCatalogToDefault() {
+      if (confirm("¿Deseas restablecer la base inicial?")) {
+        localStorage.removeItem("surtidor_catalog_v6");
+        masterCatalog = [...initialProducts];
+        saveCatalog();
+        renderProducts();
+        updateTotals();
+      }
+    }
+
+    function changeSupplier() {
+      selectedSupplier = document.getElementById("supplier-select").value;
+      renderProducts();
+      updateTotals();
+    }
+
+    function filterProducts() {
+      renderProducts();
+    }
+
+    function removeAccents(str) {
+      return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function updateLivePrice(productId, newPrice) {
+      const parsedPrice = parseFloat(newPrice) || 0;
+      if (parsedPrice < 0) return;
+
+      const prod = masterCatalog.find(p => p.id === productId);
+      if (prod) {
+        if (!prod.prices) prod.prices = {};
+        prod.prices[selectedSupplier] = parsedPrice;
+        saveCatalog();
+        updateTotals();
+        renderProducts();
+      }
+    }
+
+    function renderProducts() {
+
+      const rawQuery = document.getElementById("search-input").value.toLowerCase().trim();
+      const query = removeAccents(rawQuery);
+      const container = document.getElementById("product-card-container");
+      container.innerHTML = "";
+
+      const filtered = masterCatalog.filter(p => {
+        const normalizedName = removeAccents(p.name.toLowerCase());
+        const matchesName = normalizedName.includes(query);
+        const matchesCode = p.code && String(p.code).toLowerCase().includes(query);
+        const currentPrice = (p.prices && p.prices[selectedSupplier]) || 0;
+        return (matchesName || matchesCode) && currentPrice > 0;
+      });
+
+      filtered.sort((a, b) => {
+        const qtyA = cart[a.id] || 0;
+        const qtyB = cart[b.id] || 0;
+        if (qtyA > 0 && qtyB === 0) return -1;
+        if (qtyB > 0 && qtyA === 0) return 1;
+        return 0;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-gray-400 py-10">
+            <p class="font-bold text-base">No se encontraron productos.</p>
+          </div>`;
+        return;
+      }
+
+      filtered.forEach((p) => {
+        const qty = cart[p.id] || 0;
+        const currentPrice = (p.prices && p.prices[selectedSupplier]) || 0;
+
+        const validPrices = [];
+        if (p.prices) {
+          for (const [sup, pr] of Object.entries(p.prices)) {
+            if (pr > 0) validPrices.push({ supplier: sup, price: pr });
+          }
+        }
+        validPrices.sort((a, b) => a.price - b.price);
+        const top3 = validPrices.slice(0, 3);
+        const bestSupplier = top3.length > 0 ? top3[0].supplier : "";
+        const isBestHere = (selectedSupplier === bestSupplier && currentPrice > 0);
+
+        let top3Html = "";
+        for (let i = 0; i < 3; i++) {
+          if (i < top3.length) {
+            const item = top3[i];
+            const supName = supplierLabels[item.supplier] || item.supplier;
+            const isSelectedThisSup = (selectedSupplier === item.supplier);
+            top3Html += `
+              <div class="${isSelectedThisSup ? 'font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg p-1 border border-emerald-200 dark:border-emerald-800' : 'text-gray-500 dark:text-gray-400 p-1'}">
+                <span class="block text-[10px] uppercase truncate">${supName}</span>
+                <span>$${item.price.toFixed(2)}</span>
+              </div>`;
+          } else {
+            top3Html += `
+              <div class="text-gray-300 dark:text-gray-700 p-1">
+                <span class="block text-[10px] uppercase">-</span>
+                <span>-</span>
+              </div>`;
+          }
+        }
+
+        const isInCartStyle = qty > 0 ? 'border-emerald-500 ring-1 ring-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/20' : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900';
+
+        const cardDiv = document.createElement("div");
+        cardDiv.id = `card-${p.id}`;
+        cardDiv.className = `rounded-2xl p-4 shadow-sm border relative overflow-hidden transition-all ${isInCartStyle}`;
+        
+        cardDiv.innerHTML = `
+  ${isBestHere ? `<span class="absolute top-0 right-0 bg-emerald-500 text-white text-[10px] font-extrabold px-3 py-0.5 rounded-bl-xl uppercase tracking-wider">¡Mejor Precio!</span>` : ''}
+  <h2 class="font-bold text-gray-900 dark:text-gray-100 text-base leading-snug mb-0.5 pr-16">${p.name}</h2>
+  ${p.code ? `<span class="text-[11px] font-mono text-gray-400 dark:text-gray-500 block mb-2">🏷️ ${p.code}</span>` : '<span class="text-[11px] font-mono text-gray-300 dark:text-gray-600 block mb-2">🏷️ Sin Código</span>'}
+  
+  <div class="grid grid-cols-3 gap-1 my-2 bg-gray-50 dark:bg-gray-800/60 p-2 rounded-xl text-center text-xs">
+    ${top3Html}
+  </div>
+
+  <div class="flex items-center justify-between mt-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+    <div>
+      <span class="text-[10px] text-gray-400 dark:text-gray-500 font-bold uppercase block">Precio Pza.</span>
+      <div class="flex items-center gap-0.5">
+        <span class="text-lg font-black text-gray-900 dark:text-gray-100">$</span>
+        <!-- Input de Precio corregido -->
+        <input type="number" step="0.01" value="${currentPrice.toFixed(2)}" 
+          onchange="updateLivePrice('${p.id}', this.value)" 
+          class="w-20 text-lg font-black text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-800 rounded-lg px-1 text-center border border-gray-300 dark:border-gray-700 outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]">
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="updateQty('${p.id}', -1)" class="w-10 h-10 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-bold rounded-xl active:scale-95 text-lg">-</button>
+      
+      <!-- Input de Cantidad corregido -->
+      <input type="number" id="qty-input-${p.id}" value="${qty}" onchange="setQty('${p.id}', this.value)" 
+        class="w-14 h-10 text-center font-black border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl outline-none text-lg [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]">
+        
+      <button onclick="updateQty('${p.id}', 1)" class="w-10 h-10 bg-emerald-600 text-white font-bold rounded-xl active:scale-95 text-lg">+</button>
+    </div>
+  </div>
+`;
+container.appendChild(cardDiv);
+      });
+    }
+
+    function updateCardUI(id) {
+      const qty = cart[id] || 0;
+      const cardDiv = document.getElementById(`card-${id}`);
+      const qtyInput = document.getElementById(`qty-input-${id}`);
+      if (qtyInput) qtyInput.value = qty;
+      if (cardDiv) {
+        cardDiv.className = qty > 0 
+          ? "rounded-2xl p-4 shadow-sm border relative overflow-hidden transition-all border-emerald-500 ring-1 ring-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/20" 
+          : "rounded-2xl p-4 shadow-sm border relative overflow-hidden transition-all border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900";
+      }
+    }
+
+    function triggerDelayedReorder() {
+      if (reorderTimer) clearTimeout(reorderTimer);
+      reorderTimer = setTimeout(() => {
+        for (const [id, q] of Object.entries(cart)) {
+          if (q <= 0) delete cart[id];
+        }
+        saveCart();
+        renderProducts();
+      }, 1500);
+    }
+
+    function updateQty(id, delta) {
+      const current = cart[id] || 0;
+      cart[id] = Math.max(0, current + delta);
+      saveCart();
+      updateCardUI(id);
+      updateTotals();
+      triggerDelayedReorder();
+    }
+
+    function setQty(id, val) {
+      cart[id] = Math.max(0, parseInt(val) || 0);
+      saveCart();
+      updateCardUI(id);
+      updateTotals();
+      triggerDelayedReorder();
+    }
+
+    function updateTotals() {
+      let total = 0;
+      let count = 0;
+      for (const [id, qty] of Object.entries(cart)) {
+        if (qty > 0) {
+          const prod = masterCatalog.find(p => p.id === id);
+          if (prod && prod.prices) {
+            total += (prod.prices[selectedSupplier] || 0) * qty;
+            count += qty;
+          }
+        }
+      }
+      document.getElementById("footer-total").innerText = `$${total.toFixed(2)}`;
+      document.getElementById("cart-count-badge").innerText = `${count} prod.`;
+    }
+
+    /* ===================================================
+   MÓDULO OFERTA / PRODUCTO IMPREVISTO
+   =================================================== */
+
+// Auxiliar: Resalta coincidencias en texto con rojo oscuro y negrita
+function highlightMatch(text, query) {
+  if (!query || !text) return text;
+  
+  // Escapamos caracteres especiales de expresión regular por seguridad
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escapedQuery})`, 'gi');
+  
+  return String(text).replace(regex, '<span class="text-red-800 dark:text-red-400 font-extrabold">$1</span>');
+}
+
+// 1. Abre el modal y limpia/prepara los campos
+function openOfferModal() {
+  document.getElementById("modal-offer").classList.remove("hidden");
+  
+  const currentSupName = supplierLabels[selectedSupplier] || selectedSupplier;
+  const supInput = document.getElementById("offer-supplier-input");
+  supInput.value = currentSupName;
+  
+  document.getElementById("offer-code-input").value = "";
+  document.getElementById("offer-name-input").value = "";
+  document.getElementById("offer-cost-input").value = "";
+  document.getElementById("offer-sale-input").value = "";
+  document.getElementById("offer-qty-input").value = "1";
+  document.getElementById("offer-match-card").classList.add("hidden");
+  
+  // Reseteamos el ID del producto seleccionado previa selección
+  selectedMatchedProductId = null;
+
+  onOfferSupplierInput();
+  setTimeout(() => document.getElementById("offer-name-input").focus(), 100);
+}
+
+// 2. Cierra el modal
+function closeOfferModal() {
+  document.getElementById("modal-offer").classList.add("hidden");
+}
+
+// 3. Valida e indica si el proveedor ya existe o si se creará uno nuevo
+function onOfferSupplierInput() {
+  const val = document.getElementById("offer-supplier-input").value.trim();
+  const hint = document.getElementById("offer-supplier-hint");
+  if (!val) {
+    hint.innerText = "";
+    return;
+  }
+
+  const key = getSupplierKey(val);
+  if (supplierLabels[key]) {
+    hint.innerText = `✓ Proveedor existente: ${supplierLabels[key]}`;
+    hint.className = "text-[10px] text-emerald-500 font-semibold mt-1 block";
+  } else {
+    hint.innerText = `⚡ Se creará un nuevo proveedor: "${val}"`;
+    hint.className = "text-[10px] text-amber-500 font-semibold mt-1 block";
+  }
+}
+
+// 4. Convierte el nombre del proveedor en una clave limpia sin espacios ni acentos
+function getSupplierKey(name) {
+  return removeAccents(name.toLowerCase().replace(/[^a-z0-9]/g, ""));
+}
+
+// 5. Búsqueda en tiempo real con coincidencia parcial y resaltado de texto
+function searchOfferProduct() {
+  const rawCode = document.getElementById("offer-code-input").value.trim();
+  const rawName = document.getElementById("offer-name-input").value.trim();
+  
+  const codeVal = removeAccents(rawCode.toLowerCase());
+  const nameVal = removeAccents(rawName.toLowerCase());
+  const matchCard = document.getElementById("offer-match-card");
+
+  // Si el usuario vuelve a escribir, anulamos la selección manual anterior
+  selectedMatchedProductId = null;
+
+  if (codeVal.length < 2 && nameVal.length < 2) {
+    matchCard.classList.add("hidden");
+    return;
+  }
+
+  // Filtramos hasta 5 productos coincidentes (parcial en código o en nombre)
+  const matches = masterCatalog.filter(p => {
+    const strCode = p.code ? String(p.code).toLowerCase() : "";
+    const strName = p.name ? removeAccents(p.name.toLowerCase()) : "";
+
+    const matchesCode = codeVal && strCode.includes(codeVal);
+    const matchesName = nameVal && strName.includes(nameVal);
+
+    return matchesCode || matchesName;
+  }).slice(0, 5);
+
+  if (matches.length > 0) {
+    let listHtml = '';
+    matches.forEach(p => {
+      // Aplicamos el resaltado en rojo oscuro y negrita
+      const highlightedName = rawName ? highlightMatch(p.name, rawName) : p.name;
+      const highlightedCode = (rawCode && p.code) ? highlightMatch(p.code, rawCode) : p.code;
+
+      listHtml += `
+        <div onclick="selectMatchedProduct('${p.id}')" class="p-3 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 cursor-pointer flex justify-between items-center transition-colors text-left rounded-2xl border-b border-gray-100 dark:border-gray-800 last:border-none">
+          <div>
+            <h4 class="font-bold text-xs text-emerald-900 dark:text-emerald-200 leading-tight">${highlightedName}</h4>
+            <span class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">${p.code ? '🏷️ ' + highlightedCode : 'Sin código'}</span>
+          </div>
+          <span class="bg-emerald-200 dark:bg-emerald-800 text-emerald-900 dark:text-emerald-100 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ml-2">Existente</span>
+        </div>
+      `;
+    });
+    
+    matchCard.innerHTML = listHtml;
+    matchCard.classList.remove("hidden");
+  } else {
+    matchCard.classList.add("hidden");
+  }
+}
+
+// 6. Al hacer clic en un producto sugerido
+function selectMatchedProduct(id) {
+  const prod = masterCatalog.find(p => p.id === id);
+  if (prod) {
+    document.getElementById("offer-name-input").value = prod.name;
+    if (prod.code) document.getElementById("offer-code-input").value = prod.code;
+    if (prod.salePrice) document.getElementById("offer-sale-input").value = prod.salePrice;
+    
+    // Guardamos la ID seleccionada para vincularla en saveOfferProduct
+    selectedMatchedProductId = prod.id;
+    
+    document.getElementById("offer-match-card").classList.add("hidden");
+  }
+}
+
+// 7. Registra en el selector dinámico si es un proveedor nuevo
+function registerSupplierIfNew(rawName) {
+  const key = getSupplierKey(rawName);
+  if (!supplierLabels[key]) {
+    supplierLabels[key] = rawName;
+    
+    const selectElem = document.getElementById("supplier-select");
+    if (selectElem) {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = rawName;
+      selectElem.appendChild(opt);
+    }
+  }
+  return key;
+}
+
+// 8. Guarda o actualiza el producto y lo agrega al carrito
+function saveOfferProduct() {
+  const rawSupplier = document.getElementById("offer-supplier-input").value.trim();
+  const name = document.getElementById("offer-name-input").value.trim();
+  const code = document.getElementById("offer-code-input").value.trim();
+  const cost = parseFloat(document.getElementById("offer-cost-input").value) || 0;
+  const sale = parseFloat(document.getElementById("offer-sale-input").value) || 0;
+  const qty = parseInt(document.getElementById("offer-qty-input").value) || 1;
+  const shouldSaveCatalog = document.getElementById("offer-save-catalog").checked;
+
+  if (!rawSupplier) {
+    alert("Por favor ingresa un proveedor.");
+    return;
+  }
+  if (!name) {
+    alert("Por favor ingresa el nombre del producto.");
+    return;
+  }
+
+  const supKey = registerSupplierIfNew(rawSupplier);
+  let targetProduct = null;
+
+  // Busca primero por la ID seleccionada manualmente
+  if (selectedMatchedProductId) {
+    targetProduct = masterCatalog.find(p => p.id === selectedMatchedProductId);
+  } else if (code) {
+    // Si no hizo clic pero escribió un código exacto
+    targetProduct = masterCatalog.find(p => p.code && String(p.code) === code);
+  }
+
+  if (targetProduct) {
+    // Actualización de producto existente
+    if (shouldSaveCatalog && cost > 0) {
+      if (!targetProduct.prices) targetProduct.prices = {};
+      targetProduct.prices[supKey] = cost;
+      targetProduct.syncCost = cost; 
+    }
+    if (sale > 0) targetProduct.salePrice = sale;
+    if (code) targetProduct.code = code;
+  } else {
+    // Registro de producto totalmente nuevo
+    targetProduct = {
+      id: code || String(Date.now()),
+      name: name.toUpperCase(),
+      code: code || "",
+      prices: { [supKey]: cost },
+      syncCost: cost,
+      salePrice: sale
+    };
+    if (shouldSaveCatalog) {
+      masterCatalog.push(targetProduct);
+    }
+  }
+
+  saveCatalog();
+
+  // Cambia el proveedor seleccionado en la pantalla principal
+  selectedSupplier = supKey;
+  const selectElem = document.getElementById("supplier-select");
+  if (selectElem) selectElem.value = supKey;
+
+  // Suma las unidades al carrito de compras
+  cart[targetProduct.id] = (cart[targetProduct.id] || 0) + qty;
+  saveCart();
+
+  renderProducts();
+  updateTotals();
+  closeOfferModal();
+}
+
+    /* ===================================================
+   MÓDULO VERIFICADOR Y VENTA RÁPIDA
+   =================================================== */
+
+function openPriceCheckerModal() {
+  document.getElementById("modal-price-checker").classList.remove("hidden");
+  document.getElementById("checker-search-input").value = "";
+  isQuickSaleActive = false;
+  checkerSaleCart = {};
+  updateQuickSaleModeUI();
+  filterCheckerProducts();
+  setTimeout(() => document.getElementById("checker-search-input").focus(), 100);
+}
+
+function closePriceCheckerModal() {
+  document.getElementById("modal-price-checker").classList.add("hidden");
+}
+
+function toggleQuickSaleMode() {
+  isQuickSaleActive = !isQuickSaleActive;
+  updateQuickSaleModeUI();
+  filterCheckerProducts();
+}
+
+function updateQuickSaleModeUI() {
+  const btn = document.getElementById("toggle-quick-sale-btn");
+  const footer = document.getElementById("checker-sale-footer");
+
+  if (isQuickSaleActive) {
+    btn.className = "bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs border border-emerald-500 shadow-md transition-all flex items-center gap-1";
+    btn.innerHTML = "⚡ Venta Activa";
+    footer.classList.remove("hidden");
+  } else {
+    btn.className = "bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-3 py-1.5 rounded-xl text-xs border border-gray-700 transition-all flex items-center gap-1";
+    btn.innerHTML = "⚡ Venta Rápida";
+    footer.classList.add("hidden");
+  }
+  updateCheckerSaleTotals();
+}
+
+function filterCheckerProducts(specificProductId = null) {
+  const searchInput = document.getElementById("checker-search-input");
+  const container = document.getElementById("checker-results-container");
+  container.innerHTML = "";
+
+  // Si se pasa una ID específica (por ejemplo al hacer clic en la lista)
+  if (specificProductId) {
+    const prod = masterCatalog.find(p => p.id === specificProductId);
+    if (prod) {
+      searchInput.value = prod.name;
+
+      // Si Venta Rápida está activa, agregar 1 unidad al ticket
+      if (isQuickSaleActive) {
+        checkerSaleCart[prod.id] = (checkerSaleCart[prod.id] || 0) + 1;
+        updateCheckerSaleTotals();
+      }
+
+      renderCheckerProductCard(prod, container);
+      return;
+    }
+  }
+
+  const rawQuery = searchInput.value.trim();
+  const query = removeAccents(rawQuery.toLowerCase());
+
+  if (query.length === 0) {
+    if (isQuickSaleActive && Object.keys(checkerSaleCart).length > 0) {
+      renderCheckerCartSummary(container);
+      return;
+    }
+    container.innerHTML = `
+      <div class="text-center text-gray-500 py-12">
+        <p class="text-sm font-semibold">Escribe el producto para verificar su precio al público.</p>
+      </div>`;
+    return;
+  }
+
+  // Filtramos por coincidencia parcial en nombre o código
+  const matches = masterCatalog.filter(p => {
+    const normalizedName = removeAccents(p.name.toLowerCase());
+    const strCode = p.code ? String(p.code).toLowerCase() : "";
+    return normalizedName.includes(query) || strCode.includes(query);
+  });
+
+  if (matches.length === 0) {
+    container.innerHTML = `
+      <div class="text-center text-gray-400 py-12">
+        <p class="font-bold text-base text-white">Producto no encontrado</p>
+      </div>`;
+    return;
+  }
+
+  // Si solo hay un resultado coincidente, mostramos la tarjeta de precio directamente
+  if (matches.length === 1) {
+    const prod = matches[0];
+    if (isQuickSaleActive && searchInput.value.length > 3) {
+      // Si fue escaneado o buscado directamente
+      checkerSaleCart[prod.id] = (checkerSaleCart[prod.id] || 0) + 0; // No duplicar automáticamente a menos que se seleccione
+    }
+    renderCheckerProductCard(prod, container);
+    return;
+  }
+
+  // Si hay múltiples resultados (hasta 10), mostramos la lista con resaltado dinámico
+  matches.slice(0, 10).forEach(p => {
+    const salePrice = p.salePrice || 0;
+    
+    // Aplicamos resaltado dinámico en rojo oscuro y negrita
+    const highlightedName = rawQuery ? highlightMatch(p.name, rawQuery) : p.name;
+    const highlightedCode = (rawQuery && p.code) ? highlightMatch(p.code, rawQuery) : (p.code || 'Sin código');
+
+    const item = document.createElement("div");
+    item.className = "bg-gray-800 hover:bg-gray-700/80 border border-gray-700/80 rounded-2xl p-3.5 shadow-md flex justify-between items-center cursor-pointer transition-all";
+    item.innerHTML = `
+      <div class="pr-3">
+        <h4 class="text-white font-bold text-sm leading-snug">${highlightedName}</h4>
+        <span class="text-[11px] text-gray-400 font-mono">🏷️ ${highlightedCode}</span>
+      </div>
+      <div class="text-right flex-shrink-0">
+        <span class="text-lg font-black text-emerald-400">$${salePrice.toFixed(2)}</span>
+        <span class="block text-[10px] text-gray-500 uppercase font-bold">Ver ↗</span>
+      </div>
+    `;
+    item.onclick = () => filterCheckerProducts(p.id);
+    container.appendChild(item);
+  });
+}
+
+function renderCheckerProductCard(p, container) {
+  const salePrice = p.salePrice || 0;
+  const currentCartQty = checkerSaleCart[p.id] || 0;
+
+  let actionHtml = '';
+  if (isQuickSaleActive) {
+    actionHtml = `
+      <div class="bg-gray-900 border border-gray-700 rounded-2xl p-3 flex justify-between items-center">
+        <span class="text-xs text-gray-400 font-bold uppercase">Cantidad en ticket:</span>
+        <div class="flex items-center gap-2">
+          <button onclick="updateCheckerItemQty('${p.id}', -1)" class="w-8 h-8 bg-gray-800 text-white font-bold rounded-xl">-</button>
+          <span class="text-white font-black text-base w-6 text-center">${currentCartQty}</span>
+          <button onclick="updateCheckerItemQty('${p.id}', 1)" class="w-8 h-8 bg-emerald-600 text-white font-bold rounded-xl">+</button>
+        </div>
+      </div>
+    `;
+  } else {
+    actionHtml = `
+      <div class="text-xs text-gray-400 bg-gray-900 p-2.5 rounded-xl border border-gray-800 text-center">
+        💡 Activa <b>"Venta Rápida"</b> arriba para agregar este producto al ticket de cobro.
+      </div>
+    `;
+  }
+
+  container.innerHTML = `
+    <div class="bg-gray-800 border-2 border-emerald-500/50 rounded-3xl p-5 shadow-2xl flex-1 flex flex-col justify-between space-y-4">
+      <div>
+        <span class="inline-block bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs font-mono px-3 py-1 rounded-full mb-2">🏷️ ${p.code || 'Sin Código'}</span>
+        <h3 class="text-white font-black text-xl sm:text-2xl leading-tight">${p.name}</h3>
+      </div>
+
+      <div class="bg-gray-900 border border-gray-700/80 rounded-2xl py-6 px-2 text-center shadow-inner flex-1 flex flex-col justify-center">
+        <span class="text-xs uppercase font-bold text-gray-400 mb-1 block">Precio al Público</span>
+        <span class="text-5xl sm:text-6xl font-black text-emerald-400 tracking-tight">$${salePrice.toFixed(2)}</span>
+      </div>
+
+      ${actionHtml}
+
+      <button onclick="document.getElementById('checker-search-input').value=''; filterCheckerProducts(); document.getElementById('checker-search-input').focus();" 
+        class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl text-xs transition-all">
+        Consultar otro producto 🔄
+      </button>
+    </div>
+  `;
+}
+
+function renderCheckerCartSummary(container) {
+  let html = `<div class="text-xs font-bold text-gray-400 uppercase mb-1">Productos añadidos a la venta:</div><div class="space-y-2">`;
+  for (const [id, qty] of Object.entries(checkerSaleCart)) {
+    if (qty > 0) {
+      const prod = masterCatalog.find(p => p.id === id);
+      const price = prod ? (prod.salePrice || 0) : 0;
+      const subtotal = price * qty;
+      html += `
+        <div class="bg-gray-800 p-3 rounded-xl flex justify-between items-center text-xs">
+          <div>
+            <span class="text-white font-bold block">${prod ? prod.name : ''}</span>
+            <span class="text-gray-400">${qty} x $${price.toFixed(2)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-emerald-400 font-black text-sm">$${subtotal.toFixed(2)}</span>
+            <button onclick="updateCheckerItemQty('${id}', -1)" class="w-6 h-6 bg-gray-700 text-white rounded-md font-bold">-</button>
+          </div>
+        </div>
+      `;
+    }
+  }
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function updateCheckerItemQty(productId, delta) {
+  const current = checkerSaleCart[productId] || 0;
+  const next = current + delta;
+
+  if (next <= 0) {
+    delete checkerSaleCart[productId];
+  } else {
+    checkerSaleCart[productId] = next;
+  }
+
+  updateCheckerSaleTotals();
+
+  const container = document.getElementById("checker-results-container");
+  const searchInput = document.getElementById("checker-search-input");
+  const prod = masterCatalog.find(p => String(p.id) === String(productId));
+
+  // Si el producto llegó a 0, quitarlo visualmente
+  if (next <= 0) {
+    if (Object.keys(checkerSaleCart).length === 0) {
+      searchInput.value = "";
+      filterCheckerProducts();
+    } else {
+      renderCheckerCartSummary(container);
+    }
+    return;
+  }
+ 
+  // Si todavía tiene unidades, actualizar su tarjeta o resumen
+  if (prod && searchInput.value === prod.name) {
+    renderCheckerProductCard(prod, container);
+  } else {
+    renderCheckerCartSummary(container);
+  }
+}
+
+function updateCheckerSaleTotals() {
+  let total = 0;
+  for (const [id, qty] of Object.entries(checkerSaleCart)) {
+    if (qty > 0) {
+      const prod = masterCatalog.find(p => p.id === id);
+      total += (prod ? (prod.salePrice || 0) : 0) * qty;
+    }
+  }
+  document.getElementById("checker-sale-total").innerText = `$${total.toFixed(2)}`;
+}
+
+function clearCheckerSaleCart() {
+  if (confirm("¿Vaciar esta venta rápida?")) {
+    checkerSaleCart = {};
+    updateCheckerSaleTotals();
+    filterCheckerProducts();
+  }
+}
+
+function printCheckerSalePDF() {
+  let itemCount = Object.values(checkerSaleCart).reduce((a, b) => a + b, 0);
+  if (itemCount === 0) {
+    alert("No hay productos en esta venta rápida.");
+    return;
+  }
+
+  let phoneInput = prompt("Ingresa el número de celular del cliente (con código de país, ej: 521... o 10 dígitos):", "");
+  if (phoneInput === null) return;
+  let cleanPhone = phoneInput.replace(/\D/g, "");
+
+  let total = 0;
+  let ticketItems = [];
+  for (const [id, qty] of Object.entries(checkerSaleCart)) {
+    if (qty > 0) {
+      const prod = masterCatalog.find(p => p.id === id);
+      const price = prod ? (prod.salePrice || 0) : 0;
+      const subtotal = price * qty;
+      total += subtotal;
+      ticketItems.push({ name: prod ? prod.name : 'Art', qty: qty, price: price, subtotal: subtotal });
+    }
+  }
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: [58, 120 + (ticketItems.length * 8)] });
+
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Martinez Hidalgo", 29, 8, { align: "center" });
+
+    doc.setFont("Helvetica", "normal");
+    doc.setFontSize(7);
+    doc.text("Ticket de Venta Digital", 29, 12, { align: "center" });
+    doc.setLineWidth(0.2);
+    doc.line(4, 15, 54, 15);
+
+    let y = 20;
+    ticketItems.forEach((item, index) => {
+      // Efecto Cebra
+      if (index % 2 !== 0) {
+        doc.setFillColor(240, 240, 240);
+        doc.rect(2, y - 3, 54, 8.5, "F");
+      }
+      doc.setFont("Helvetica", "bold");
+      doc.text(item.name.substring(0, 26), 4, y);
+      y += 4;
+      doc.setFont("Helvetica", "normal");
+      doc.text(`${item.qty} x $${item.price.toFixed(2)}`, 4, y);
+      doc.text(`$${item.subtotal.toFixed(2)}`, 54, y, { align: "right" });
+      y += 5;
+    });
+
+    doc.setLineWidth(0.2);
+    doc.line(4, y, 54, y);
+    y += 4;
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(9);
+    doc.text("TOTAL:", 4, y);
+    doc.text(`$${total.toFixed(2)}`, 54, y, { align: "right" });
+    
+    y += 7;
+    doc.setFont("Helvetica", "normal");
+    doc.setFontSize(7);
+    doc.text("¡Gracias por su compra!", 29, y, { align: "center" });
+
+    // Fecha y hora
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = now.getFullYear();
+    const dateStr = `${day}-${month}-${year}`;
+
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const timeStr = `${hours}:${minutes}`;
+
+    const dateTimeStr = `${dateStr} ${timeStr}`;
+    
+    y += 4; 
+    doc.text(dateTimeStr, 29, y, { align: "center" });
+    
+    const phoneLabel = cleanPhone ? cleanPhone : "SinNumero";
+    const fileName = `Ticket_${phoneLabel}_${dateStr}.pdf`;
+
+    doc.save(fileName);
+  } catch (e) {
+    console.error("Error al generar PDF:", e);
+  }
+
+  const paymentDetails = `\n\nDatos para transferencia / depósito:\nBanco: [TU BANCO]\nCuenta / CLABE: [TU CLABE O CUENTA]\nTitular: [NOMBRE DEL TITULAR]`;
+
+  let message = `¡Hola! Gracias por su compra en Martinez Hidalgo.\n\nSu total de venta fue de: $${total.toFixed(2)}.\n\nAdjunto su ticket digital en PDF. ¡Excelente día!`;
+  let encodedMessage = encodeURIComponent(message);
+  let waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodedMessage}` : `https://api.whatsapp.com/send?text=${encodedMessage}`;
+  window.open(waUrl, '_blank');
+
+  checkerSaleCart = {};
+  isQuickSaleActive = false;
+  updateQuickSaleModeUI();
+  closePriceCheckerModal();
+}
+
+function openSummaryModal() {
+  const modal = document.getElementById("modal-summary");
+  const listContainer = document.getElementById("summary-list");
+  listContainer.innerHTML = "";
+  
+  let total = 0;
+  let hasItems = false;
+
+  for (const [id, qty] of Object.entries(cart)) {
+    if (qty > 0) {
+      const prod = masterCatalog.find(p => p.id === id);
+      const price = prod && prod.prices ? (prod.prices[selectedSupplier] || 0) : 0;
+      
+      if (price > 0) {
+        hasItems = true;
+        const subtotal = price * qty;
+        total += subtotal;
+
+        const row = document.createElement("div");
+        row.className = "flex justify-between items-center bg-gray-100 dark:bg-gray-800/50 p-2.5 rounded-xl text-sm";
+        row.innerHTML = `
+          <div>
+            <span class="font-bold block">${prod ? prod.name : 'Producto'}</span>
+            <span class="text-xs text-gray-500">${qty} x $${price.toFixed(2)}</span>
+          </div>
+          <span class="font-black text-emerald-500">$${subtotal.toFixed(2)}</span>
+        `;
+        listContainer.appendChild(row);
+      }
+    }
+  }
+
+  if (!hasItems) {
+    listContainer.innerHTML = `<p class="text-center text-gray-400 py-6 text-sm">No hay productos en el carrito para ${supplierLabels[selectedSupplier] || selectedSupplier}.</p>`;
+  }
+
+  document.getElementById("summary-modal-total").innerText = `$${total.toFixed(2)}`;
+  modal.classList.enter ? modal.classList.enter() : modal.classList.remove("hidden");
+}
+
+function closeSummaryModal() {
+  document.getElementById("modal-summary").classList.add("hidden");
+}
+
+function clearCurrentCart() {
+  if (confirm("¿Vaciar el carrito actual?")) {
+    cart = {};
+    saveCart();
+    renderProducts();
+    updateTotals();
+    closeSummaryModal();
+  }
+}
+
+    function generatePDF58mm() {
+      let ticketItems = [];
+      let total = 0;
+
+      for (const [id, qty] of Object.entries(cart)) {
+        if (qty > 0) {
+          const prod = masterCatalog.find(p => p.id === id);
+          const price = prod && prod.prices ? (prod.prices[selectedSupplier] || 0) : 0;
+          
+          if (price > 0) { // Solo los del proveedor actual
+            const subtotal = price * qty;
+            total += subtotal;
+            ticketItems.push({ name: prod ? prod.name : 'Art', qty: qty, price: price, subtotal: subtotal });
+          }
+        }
+      }
+
+      if (ticketItems.length === 0) {
+        alert(`No hay productos en el carrito para ${supplierLabels[selectedSupplier] || selectedSupplier}.`);
+        return;
+      }
+
+      let phoneInput = prompt("Ingresa el número de celular del preventa/proveedor (con código de país, ej: 521... o 10 dígitos):", "");
+      if (phoneInput === null) return;
+      let cleanPhone = phoneInput.replace(/\D/g, "");
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: [58, 120 + (ticketItems.length * 8)] });
+
+        doc.setFont("Helvetica", "bold");
+        doc.setFontSize(10);
+        doc.text("Martinez Hidalgo", 29, 8, { align: "center" });
+
+        doc.setFont("Helvetica", "normal");
+        doc.setFontSize(7);
+        doc.text(`Proveedor: ${supplierLabels[selectedSupplier] || selectedSupplier}`, 29, 12, { align: "center" });
+        doc.setLineWidth(0.2); // Grosor fino
+        doc.line(4, 15, 54, 15); // Dibuja una línea horizontal de lado a lado en el ticket de 58mm
+
+        let y = 20;
+        
+        ticketItems.forEach((item, index) => {
+          // Efecto Cebra: Si el índice es impar, pintamos un fondo gris clarito detrás del renglón
+          if (index % 2 !== 0) {
+            doc.setFillColor(240, 240, 240); // Gris muy suave
+            // Coordenadas: x=2, y un poquito antes del texto, ancho=54mm, alto=8.5mm
+            doc.rect(2, y - 3, 54, 8.5, "F");
+          }
+
+          doc.setFont("Helvetica", "bold");
+          doc.text(item.name.substring(0, 26), 4, y);
+          y += 4;
+          doc.setFont("Helvetica", "normal");
+          doc.text(`${item.qty} x $${item.price.toFixed(2)}`, 4, y);
+          doc.text(`$${item.subtotal.toFixed(2)}`, 54, y, { align: "right" });
+          y += 5;
+        });
+
+        doc.setLineWidth(0.2); // Grosor fino
+        doc.line(4, y, 54, y); // Dibuja una línea horizontal de lado a lado en el ticket de 58mm
+        y += 4;
+        doc.setFont("Helvetica", "bold");
+        doc.setFontSize(9);
+        doc.text("TOTAL:", 4, y);
+        doc.text(`$${total.toFixed(2)}`, 54, y, { align: "right" });
+
+        y += 7;
+        doc.setFont("Helvetica", "normal");
+        doc.setFontSize(7);
+        doc.text("¡Lista para Surtido!", 29, y, { align: "center" });
+
+        // Fecha
+        const now = new Date();
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const year = now.getFullYear();
+        const dateStr = `${day}-${month}-${year}`;
+
+        // Hora, minutos y segundos
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const timeStr = `${hours}:${minutes}`;
+
+        const dateTimeStr = `${dateStr}`;
+
+        y += 4; 
+        doc.text(dateTimeStr, 29, y, { align: "center" });
+
+        const phoneLabel = cleanPhone ? cleanPhone : "SinNumero";
+        const fileName = `Pedido_${supplierLabels[selectedSupplier] || selectedSupplier}_${dateStr}.pdf`;
+
+        doc.save(fileName);
+      } catch (e) {
+        console.error("Error al generar PDF:", e);
+      }
+
+      let message = `¡Hola! Aquí tienes mi lista de pedido/surtido (${supplierLabels[selectedSupplier] || selectedSupplier}).\n\nTotal estimado: $${total.toFixed(2)}.\n\nAdjunto el ticket en PDF con detalle. Quedo atento.`;
+      let encodedMessage = encodeURIComponent(message);
+      let waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodedMessage}` : `https://api.whatsapp.com/send?text=${encodedMessage}`;
+      window.open(waUrl, '_blank');
+
+      closeSummaryModal();
+    }
+  </script>
+</body>
+</html>
